@@ -4,7 +4,7 @@
   var YEAR0 = 2027;
 
   var DEFAULTS = {
-    kids: true, b1: 2028, b2: 2030,
+    nKids: 2, b1: 2028, b2: 2030, b3: 2032,
     tokyo: 600, sendai: 500, taxStart: 450, taxEnd: 700, qual: 60,
     rentSai: 13.5, rentSen: 8.8, rentKan: 9,
     price: 5000, rate0: 1.2, rateStep: 0.2, rateCap: 2.5, fixed: 3.85,
@@ -51,25 +51,29 @@
     return out;
   }
 
-  function compute(user) {
+  function compute(user, opt) {
     var p = {}; var k;
     for (k in DEFAULTS) p[k] = DEFAULTS[k];
     for (k in (user || {})) p[k] = user[k];
+    // 旧形式（kids: true/false）との互換
+    if (user && user.kids !== undefined && user.nKids === undefined) p.nKids = user.kids ? 2 : 0;
+    var N = Math.max(0, Math.min(3, Math.round(p.nKids)));
 
-    function run(kids) {
-      var b1 = p.b1, b2 = Math.max(p.b2, p.b1);
-      function nKids(i) { return kids ? ((YEAR0 + i >= b1 ? 1 : 0) + (YEAR0 + i >= b2 ? 1 : 0)) : 0; }
+    function run(n) {
+      var b1 = p.b1, b2 = Math.max(p.b2, b1), b3 = Math.max(p.b3, b2);
+      var ys = [b1, b2, b3].slice(0, n);
+      function nKids(i) { var c = 0; for (var j = 0; j < ys.length; j++) if (YEAR0 + i >= ys[j]) c++; return c; }
+      // 児童手当: 3歳未満は月1.5万円、3歳以上は月1万円、第3子は月3万円
       function allowance(i) {
-        if (!kids) return 0;
-        var a = 0, ys = [b1, b2];
-        for (var j = 0; j < 2; j++) if (YEAR0 + i >= ys[j]) a += (YEAR0 + i - ys[j] < 3) ? 18 : 12;
+        var a = 0;
+        for (var j = 0; j < ys.length; j++) if (YEAR0 + i >= ys[j]) a += (j === 2) ? 36 : (YEAR0 + i - ys[j] < 3) ? 18 : 12;
         return a;
       }
       function wifeNet(i) {
         var y = YEAR0 + i;
-        if (!kids) return net(p.wife * Math.pow(1.01, i));
-        if (y < b1) return net(p.wife);
-        if (y === b1 || y === b2) return p.wifeLeave;
+        if (n === 0) return net(p.wife * Math.pow(1.01, i));
+        if (y < ys[0]) return net(p.wife);
+        if (ys.indexOf(y) >= 0) return p.wifeLeave;
         if (y >= p.partFrom) return p.wifePart;
         return p.wifeKid;
       }
@@ -136,10 +140,13 @@
       return loan(p.price, rv, 35);
     })();
     var sf0 = loan(p.price, new Array(35).fill(p.fixed), 35);
+    var byN = [null, null, null, null];
+    ((opt && opt.full) ? [0, 1, 2, 3] : [N]).forEach(function (m) { byN[m] = run(m); });
     return {
       params: p,
-      withKids: run(true),
-      noKids: run(false),
+      byN: byN,
+      withKids: byN[N],
+      noKids: byN[0],
       loanInfo: {
         varBal10: sv0[9][2], fixBal10: sf0[9][2],
         varBals: sv0.slice(0, 10).map(function (x) { return x[2]; }),

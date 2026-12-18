@@ -1,17 +1,19 @@
 (function () {
   var M = window.Model;
   var D = M.DEFAULTS;
+  D.cash0 = 0; // 画面だけで使う値（計算には影響しない）
   var $ = function (id) { return document.getElementById(id); };
 
   var CFG = [
     { g: '家族の前提', items: [
-      { id: 'b1', label: '第1子の誕生年', min: 2027, max: 2032, step: 1, unit: '年', kidsOnly: true },
-      { id: 'b2', label: '第2子の誕生年', min: 2027, max: 2034, step: 1, unit: '年', kidsOnly: true },
+      { id: 'b1', label: '第1子の誕生年', min: 2027, max: 2032, step: 1, unit: '年', minKids: 1 },
+      { id: 'b2', label: '第2子の誕生年', min: 2027, max: 2034, step: 1, unit: '年', minKids: 2 },
+      { id: 'b3', label: '第3子の誕生年', min: 2027, max: 2036, step: 1, unit: '年', minKids: 3 },
       { id: 'wife', label: '妻の今の年収（額面）', min: 0, max: 600, step: 10, unit: '万円' },
-      { id: 'wifeLeave', label: '妻の産休・育休中の収入', min: 0, max: 250, step: 10, unit: '万円', kidsOnly: true },
-      { id: 'wifeKid', label: '妻の子育て期の収入', min: 0, max: 200, step: 10, unit: '万円', kidsOnly: true },
-      { id: 'partFrom', label: '妻の仕事復帰の年', min: 2028, max: 2036, step: 1, unit: '年', kidsOnly: true },
-      { id: 'wifePart', label: '妻の復帰後の年収', min: 0, max: 400, step: 10, unit: '万円', kidsOnly: true }
+      { id: 'wifeLeave', label: '妻の産休・育休中の収入', min: 0, max: 250, step: 10, unit: '万円', minKids: 1 },
+      { id: 'wifeKid', label: '妻の子育て期の収入', min: 0, max: 200, step: 10, unit: '万円', minKids: 1 },
+      { id: 'partFrom', label: '妻の仕事復帰の年', min: 2028, max: 2036, step: 1, unit: '年', minKids: 1 },
+      { id: 'wifePart', label: '妻の復帰後の年収', min: 0, max: 400, step: 10, unit: '万円', minKids: 1 }
     ] },
     { g: '健太さんの年収（額面）', items: [
       { id: 'tokyo', label: '東京の事業会社', min: 400, max: 900, step: 10, unit: '万円' },
@@ -37,7 +39,8 @@
       { id: 'study', label: '資格の学習費（年）', min: 0, max: 40, step: 1, unit: '万円' },
       { id: 'movePay', label: '引っ越し費用（仙台・関西）', min: 0, max: 150, step: 10, unit: '万円' },
       { id: 'senUtil', label: '仙台の暖房など光熱費の上乗せ（年）', min: 0, max: 15, step: 1, unit: '万円' },
-      { id: 'ortho', label: '矯正費用（2027年）', min: 0, max: 200, step: 10, unit: '万円' }
+      { id: 'ortho', label: '矯正費用（2027年）', min: 0, max: 200, step: 10, unit: '万円' },
+      { id: 'cash0', label: 'いまの手元の現金（貯蓄）', min: 0, max: 3000, step: 50, unit: '万円' }
     ] }
   ];
   var ALL = [];
@@ -54,7 +57,7 @@
     html += '<details class="grp" ' + (gi < 4 ? 'open' : '') + '><summary>' + g.g + '</summary><div class="grp-body">';
     if (g.presets) html += '<div class="presets"><button class="btn" type="button" data-preset="2">2LDKの相場を入れる</button><button class="btn" type="button" data-preset="3">3LDKの相場を入れる</button></div>';
     g.items.forEach(function (c) {
-      html += '<div class="ctl" data-id="' + c.id + '" data-kidsonly="' + (c.kidsOnly ? 1 : 0) + '">' +
+      html += '<div class="ctl" data-id="' + c.id + '" data-minkids="' + (c.minKids || 0) + '">' +
         '<label for="' + c.id + '">' + c.label + '</label><div class="row">' +
         '<input type="range" id="' + c.id + '" min="' + c.min + '" max="' + c.max + '" step="' + c.step + '" value="' + D[c.id] + '">' +
         '<div class="num"><input type="number" id="n-' + c.id + '" min="' + c.min + '" max="' + c.max + '" step="' + c.step + '" value="' + D[c.id] + '" aria-label="' + c.label + 'の数値"><span>' + c.unit + '</span></div>' +
@@ -72,10 +75,11 @@
   }
 
   // ---- 状態 ----
+  function kidsN() { for (var k = 0; k < 4; k++) if ($('kids-' + k).checked) return k; return 2; }
   function readParams() {
     var p = {};
     ALL.forEach(function (c) { p[c.id] = parseFloat($(c.id).value); });
-    p.kids = $('kids-yes').checked;
+    p.nKids = kidsN();
     return p;
   }
   var HZ = { 'h-3': 2, 'h-5': 4, 'h-10': 9 };
@@ -85,7 +89,7 @@
   function writeUrl() {
     var q = new URLSearchParams();
     ALL.forEach(function (c) { if (Math.abs(parseFloat($(c.id).value) - D[c.id]) > 1e-9) q.set(c.id, $(c.id).value); });
-    if (!$('kids-yes').checked) q.set('kids', '0');
+    if (kidsN() !== 2) q.set('n', String(kidsN()));
     if (!$('h-10').checked) q.set('h', $('h-3').checked ? '3' : '5');
     var s = q.toString();
     try { history.replaceState(null, '', location.pathname + (s ? '?' + s : '') + location.hash); } catch (e) {}
@@ -93,27 +97,32 @@
   (function readUrl() {
     var q = new URLSearchParams(location.search);
     ALL.forEach(function (c) { if (q.has(c.id) && isFinite(parseFloat(q.get(c.id)))) setVal(c.id, parseFloat(q.get(c.id))); });
-    if (q.get('kids') === '0') $('kids-no').checked = true;
+    if (/^[0-3]$/.test(q.get('n') || '')) $('kids-' + q.get('n')).checked = true;
     if (q.get('h') === '3') $('h-3').checked = true;
     if (q.get('h') === '5') $('h-5').checked = true;
   })();
 
-  var base = M.compute({});
+  var baseCache = {};
+  function baseFor(n) { return baseCache[n] || (baseCache[n] = M.compute({ nKids: n }).byN[n]); }
   var chart = null;
 
   function render() {
     var p = readParams();
-    var res = M.compute(p);
-    var cur = p.kids ? res.withKids : res.noKids;
-    var other = p.kids ? res.noKids : res.withKids;
-    var bs = p.kids ? base.withKids : base.noKids;
+    var n = p.nKids;
+    var res = M.compute(p, { full: true });
+    var cur = res.byN[n];
+    var cmpN = n > 0 ? 0 : 2;
+    var cmpLabel = n > 0 ? '子なしなら ' : '子2人なら ';
+    var other = res.byN[cmpN];
+    var bs = baseFor(n);
     var hi = horizon(), hyr = hi + 1;
+    var kidsTxt = n === 0 ? '子どもなし' : '子ども' + n + '人';
 
     ALL.forEach(function (c) {
       var v = parseFloat($(c.id).value);
       var box = $(c.id).closest('.ctl');
       box.classList.toggle('chg', Math.abs(v - D[c.id]) > 1e-9);
-      box.style.display = (c.kidsOnly && !p.kids) ? 'none' : '';
+      box.style.display = (c.minKids && n < c.minKids) ? 'none' : '';
     });
 
     var idx = M.NAMES.map(function (_, i) { return i; });
@@ -121,7 +130,8 @@
     var top = idx[0], bot = idx[idx.length - 1];
 
     // 要約
-    $('hero-eyebrow').textContent = hyr + '年後の現金の増減（' + (p.kids ? '子どもあり' : '子どもなし') + '）';
+    $('hero-eyebrow').textContent = hyr + '年後の現金の増減（' + kidsTxt + '）';
+    $('hero-base').textContent = '「0」は、2027年のはじめの手元の現金と同じ水準です。マイナスは、' + hyr + '年間の収入から支出（積立投資を含む）を引いた結果、手元の現金が減ることを表します。';
     $('hero-name').textContent = M.NAMES[top];
     var hn = $('hero-num'); hn.innerHTML = '';
     hn.appendChild(document.createTextNode(sgn(cur[top].cum[hi])));
@@ -134,10 +144,26 @@
     $('hero-loan').appendChild(document.createTextNode('変動 約' + fmtN(res.loanInfo.varBal10) + '万円'));
     var s2 = document.createElement('small'); s2.textContent = '固定 約' + fmtN(res.loanInfo.fixBal10) + '万円（物件の価値が保てれば、減った分が資産）'; $('hero-loan').appendChild(s2);
 
+    var save = p.save * hyr;
+    $('hero-save').innerHTML = '';
+    $('hero-save').appendChild(document.createTextNode(sgn(cur[top].cum[hi] + save) + '万円'));
+    var s3 = document.createElement('small'); s3.textContent = '積立投資' + fmtN(save) + '万円を貯蓄に回した分を足した値'; $('hero-save').appendChild(s3);
+    $('hero-cash').innerHTML = '';
+    if (p.cash0 > 0) {
+      $('hero-cash').appendChild(document.createTextNode(fmtN(p.cash0 + cur[top].cum[hi]) + '万円'));
+      var s4 = document.createElement('small'); s4.textContent = '今の現金' + fmtN(p.cash0) + '万円＋増減（積立投資は含まず）'; $('hero-cash').appendChild(s4);
+    } else {
+      $('hero-cash').appendChild(document.createTextNode('未入力'));
+      var s5 = document.createElement('small'); s5.textContent = '左の「いまの手元の現金」を入れると表示します'; $('hero-cash').appendChild(s5);
+    }
+
     // ランキング
     var maxAbs = 1;
     idx.forEach(function (i) { maxAbs = Math.max(maxAbs, Math.abs(cur[i].cum[hi])); });
     var rank = $('rank'); rank.innerHTML = '';
+    var axis = document.createElement('div'); axis.className = 'r axis';
+    axis.innerHTML = '<span></span><span></span><div class="ax"><span>← 減る</span><b>0＝今と同じ</b><span>増える →</span></div><span></span>';
+    rank.appendChild(axis);
     idx.forEach(function (i, pos) {
       var v = cur[i].cum[hi], d = v - bs[i].cum[hi], ov = other[i].cum[hi];
       var w = Math.abs(v) / maxAbs * 48;
@@ -154,7 +180,7 @@
       var val = document.createElement('div'); val.className = 'v ' + (v >= 0 ? 'pos' : 'neg');
       val.textContent = sgn(v) + '万円';
       var sm = document.createElement('small');
-      sm.textContent = (Math.abs(d) >= 1 ? '初期値から ' + sgn(d) + '　' : '') + (p.kids ? '子なしなら ' : '子ありなら ') + sgn(ov);
+      sm.textContent = (Math.abs(d) >= 1 ? '初期値から ' + sgn(d) + '　' : '') + cmpLabel + sgn(ov);
       val.appendChild(sm);
       row.appendChild(no); row.appendChild(n); row.appendChild(t); row.appendChild(val);
       rank.appendChild(row);
@@ -178,7 +204,7 @@
           scales: {
             x: { ticks: { color: '#666b72' }, grid: { display: false } },
             y: { ticks: { color: '#666b72', callback: function (v) { return v.toLocaleString('ja-JP'); } },
-                 title: { display: true, text: '累計（万円）', color: '#666b72' },
+                 title: { display: true, text: '2027年のはじめを0とした累計（万円）', color: '#666b72' },
                  grid: { color: function (c) { return c.tick && c.tick.value === 0 ? '#666b72' : '#e3e3df'; } } }
           }
         }
@@ -213,7 +239,7 @@
     { t: '妻の復帰後の年収', how: '年に+100万円', mod: { wifePart: 100 }, kids: true },
     { t: '妻の仕事復帰の年', how: '2年早く', mod: { partFrom: -2 }, kids: true },
     { t: '妻の今の年収', how: '+100万円', mod: { wife: 100 } },
-    { t: '子どもの誕生年', how: '2年遅く', mod: { b1: 2, b2: 2 }, kids: true },
+    { t: '子どもの誕生年', how: '2年遅く', mod: { b1: 2, b2: 2, b3: 2 }, kids: true },
     { t: '東京の事業会社の年収', how: '+100万円', mod: { tokyo: 100 } },
     { t: '東京の年収の伸び', how: '年に+1%', mod: { tokyoGrow: 1 } },
     { t: '仙台の事業会社の年収', how: '+100万円', mod: { sendai: 100 } },
@@ -236,14 +262,16 @@
 
   function renderLevers() {
     var p = readParams(), hi = horizon(), hyr = hi + 1;
-    var sel = function (r) { return p.kids ? r.withKids : r.noKids; };
+    var n = p.nKids;
+    var sel = function (r) { return r.byN[n]; };
+    var kidsTxt = n === 0 ? '子どもなし' : '子ども' + n + '人';
     var withMod = function (mod, abs) {
       var q = {}, k; for (k in p) q[k] = p[k];
       for (k in mod) q[k] = abs ? mod[k] : p[k] + mod[k];
       return q;
     };
-    var res0 = M.compute(p), cur = sel(res0);
-    $('lev-hint').textContent = '今の設定（' + (p.kids ? '子どもあり' : '子どもなし') + '、' + hyr + '年後の累計）から数字を動かしたときの話です。左の前提を変えると、ここも変わります。';
+    var res0 = M.compute(p, { full: true }), cur = sel(res0);
+    $('lev-hint').textContent = '今の設定（' + kidsTxt + '、' + hyr + '年後の累計）から数字を動かしたときの話です。左の前提を変えると、ここも変わります。';
 
     function solve(mk, lo, hi2, a, b) {
       function f(x) { var r = sel(M.compute(mk(x))); return r[a].cum[hi] - r[b].cum[hi]; }
@@ -285,9 +313,10 @@
     $('be').innerHTML = items.map(function (x) { return '<li>' + x + '</li>'; }).join('');
 
     var rows = [];
-    rows.push({ t: '子どもの有無', how: 'なし→あり', vals: M.NAMES.map(function (_, i) { return res0.withKids[i].cum[hi] - res0.noKids[i].cum[hi]; }) });
+    if (n > 0) rows.push({ t: '子どもの有無', how: 'なし→' + n + '人', vals: M.NAMES.map(function (_, i) { return res0.byN[n][i].cum[hi] - res0.byN[0][i].cum[hi]; }) });
+    if (n >= 2) rows.push({ t: '第3子を持つか', how: n === 3 ? '持たない（2人まで）' : '持つ（3人）', vals: M.NAMES.map(function (_, i) { return n === 3 ? res0.byN[2][i].cum[hi] - res0.byN[3][i].cum[hi] : res0.byN[3][i].cum[hi] - res0.byN[2][i].cum[hi]; }) });
     ITEMS.forEach(function (it) {
-      if (it.kids && !p.kids) return;
+      if (it.kids && n === 0) return;
       var r2 = sel(M.compute(withMod(it.mod)));
       rows.push({ t: it.t, how: it.how, vals: cur.map(function (b, i) { return r2[i].cum[hi] - b.cum[hi]; }) });
     });
@@ -336,7 +365,7 @@
   });
   $('reset').addEventListener('click', function () {
     ALL.forEach(function (c) { setVal(c.id, D[c.id]); });
-    $('kids-yes').checked = true; $('h-10').checked = true;
+    $('kids-2').checked = true; $('h-10').checked = true;
     render();
   });
   $('copy').addEventListener('click', function () {

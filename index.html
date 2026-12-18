@@ -25,9 +25,11 @@
     <div class="top-ctl">
       <div class="field">
         <span class="field-l">子ども</span>
-        <div class="seg" role="radiogroup" aria-label="子ども">
-          <input type="radio" name="kids" id="kids-yes" checked><label for="kids-yes">あり</label>
-          <input type="radio" name="kids" id="kids-no"><label for="kids-no">なし</label>
+        <div class="seg" role="radiogroup" aria-label="子どもの人数">
+          <input type="radio" name="kids" id="kids-0"><label for="kids-0">なし</label>
+          <input type="radio" name="kids" id="kids-1"><label for="kids-1">1人</label>
+          <input type="radio" name="kids" id="kids-2" checked><label for="kids-2">2人</label>
+          <input type="radio" name="kids" id="kids-3"><label for="kids-3">3人</label>
         </div>
       </div>
       <div class="field">
@@ -62,6 +64,7 @@
 
     <section class="card hero" id="result" aria-live="polite">
       <p class="eyebrow" id="hero-eyebrow"></p>
+      <p class="base" id="hero-base"></p>
       <div class="hero-main">
         <div>
           <p class="hero-label">いちばん現金が残る選び方</p>
@@ -73,13 +76,15 @@
         <div><dt>いちばん少ない選び方</dt><dd id="hero-bot"></dd></div>
         <div><dt>1位と最下位の差</dt><dd id="hero-gap"></dd></div>
         <div><dt>購入時の10年後ローン残高</dt><dd id="hero-loan"></dd></div>
+        <div><dt>積立投資も貯蓄に数えると</dt><dd id="hero-save"></dd></div>
+        <div><dt>手元の現金の見込み</dt><dd id="hero-cash"></dd></div>
       </dl>
     </section>
 
     <section class="card" id="ranking">
       <div class="card-h">
         <h2>どこに住むと、いくら残るか</h2>
-        <p class="hint">右へ伸びるほど現金が増え、左へ伸びるほど減ります。小さな数字は「初期値からの変化」と「子どもの有無を逆にした場合」です。</p>
+        <p class="hint">中央の線が「0（今と同じ）」です。右へ伸びるほど現金が増え、左へ伸びるほど減ります。小さな数字は「初期値からの変化」と「比較用の子どもの人数の場合」です。</p>
       </div>
       <div class="rank" id="rank"></div>
     </section>
