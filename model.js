@@ -5,12 +5,12 @@
 
   var DEFAULTS = {
     nKids: 2, b1: 2028, b2: 2030, b3: 2032,
-    tokyo: 600, sendai: 500, taxStart: 450, taxEnd: 700, qual: 60,
+    tokyo: 600, sendai: 500, taxStart: 450, taxEnd: 700,
     rentSai: 13.5, rentSen: 8.8, rentKan: 9,
     price: 5000, loanYears: 35, resalePct: 100, rate0: 1.2, rateStep: 0.2, rateCap: 2.5, fixed: 3.85,
     wife: 430, wifeLeave: 160, wifeKid: 0, wifePart: 100, partFrom: 2033,
     wifePath: 'return', lvMonths: 12, shortAge: 3, shortRatio: 75, bonusM: 0,
-    studyFrom: 2028, studyYears: 5, qualFrom: 2033,
+    studyFrom: 2028, studyYears: 5,
     save: 66, study: 18, ortho: 100, movePay: 50, senUtil: 3, tokyoGrow: 1, senGrow: 1
   };
 
@@ -131,19 +131,18 @@
         }
         return res;
       }
-      var tokyo = [], tokyoQ = [], sen = [], tax = [], kan = [];
+      var tokyo = [], sen = [], tax = [], kan = [];
       var wts = [0, 0, .12, .2, .28, .4, .6, .8, .92, 1];
       for (var i = 0; i < H; i++) {
         var g = Math.pow(1 + p.tokyoGrow / 100, i);
         tokyo.push(p.tokyo * g);
-        tokyoQ.push(p.tokyo * g + (YEAR0 + i < p.qualFrom - 3 ? 0 : YEAR0 + i < p.qualFrom ? p.qual / 2 : p.qual));
         sen.push(p.sendai * Math.pow(1 + p.senGrow / 100, i));
         var t = p.taxStart + (p.taxEnd - p.taxStart) * wts[i];
         tax.push(t); kan.push(t * 1.04);
       }
       var rent = function (m) { return function (i) { return m * 12 + (i % 2 === 1 ? m : 0); }; };
-      var stuB = [], stuT = [];
-      for (var j = 0; j < H; j++) { var yy = YEAR0 + j; stuB.push(yy >= p.studyFrom && yy < p.studyFrom + p.studyYears ? p.study : 0); stuT.push(yy >= p.studyFrom && yy < p.studyFrom + p.studyYears + 1 ? p.study : 0); }
+      var stu = [];
+      for (var j = 0; j < H; j++) { var yy = YEAR0 + j; stu.push(yy >= p.studyFrom && yy < p.studyFrom + p.studyYears ? p.study : 0); }
       var rv = [], i2;
       for (i2 = 0; i2 < p.loanYears; i2++) rv.push(Math.min(p.rateCap, p.rate0 + p.rateStep * Math.max(0, i2 - 1)));
       var sv = loan(p.price, rv, p.loanYears);
@@ -151,13 +150,12 @@
       var buy = function (s) { return function (i) { return s[i][0] + 31.73 * (i < 5 ? 1 : 1.4) + 15 - 21; }; };
       var buyMove = p.price * 0.07 + 20;
       var list = [
-        sim(tokyo, rent(p.rentSai)),
-        sim(tokyoQ, rent(p.rentSai), { study: stuB }),
-        sim(tokyo, buy(sv), { move: buyMove }),
-        sim(tokyo, buy(sf), { move: buyMove }),
-        sim(sen, rent(p.rentSen), { sendai: true, move: p.movePay }),
-        sim(tax, rent(p.rentSen), { sendai: true, move: p.movePay, study: stuT }),
-        sim(kan, rent(p.rentKan), { move: p.movePay, study: stuT })
+        sim(tokyo, rent(p.rentSai), { study: stu }),
+        sim(tokyo, buy(sv), { move: buyMove, study: stu }),
+        sim(tokyo, buy(sf), { move: buyMove, study: stu }),
+        sim(sen, rent(p.rentSen), { sendai: true, move: p.movePay, study: stu }),
+        sim(tax, rent(p.rentSen), { sendai: true, move: p.movePay, study: stu }),
+        sim(kan, rent(p.rentKan), { move: p.movePay, study: stu })
       ];
       return list.map(function (a) {
         var c = [], s = 0;
@@ -190,10 +188,10 @@
   var API = {
     compute: compute, net: net, DEFAULTS: DEFAULTS, YEAR0: YEAR0, H: H,
     NAMES: [
-      '埼玉・賃貸のまま', '埼玉・賃貸＋資格投資', '東京中古購入（変動）', '東京中古購入（固定）',
+      '埼玉・賃貸のまま', '東京中古購入（変動）', '東京中古購入（固定）',
       '仙台・事業会社', '仙台・税理士法人', '関西・税理士法人'
     ],
-    COLORS: ['#1f6fb2', '#6fb1e6', '#e07b00', '#a34a00', '#2a9d6f', '#0f6b49', '#8a4fbf']
+    COLORS: ['#1f6fb2', '#e07b00', '#a34a00', '#2a9d6f', '#0f6b49', '#8a4fbf']
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.Model = API;
 })(typeof window !== 'undefined' ? window : this);

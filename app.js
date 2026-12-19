@@ -28,11 +28,9 @@
       { id: 'taxEnd', label: '税理士法人路線の10年目', min: 450, max: 1000, step: 10, unit: '万円' }
     ] },
     { g: '資格の計画', items: [
-      { id: 'study', label: '資格の学習費（年）', min: 0, max: 60, step: 1, unit: '万円', pre: [{ t: '予備校の目安（総額90万円÷5年＝年18万円）', set: { study: 18, studyYears: 5 } }, { t: '通信講座の目安（総額35万円÷5年＝年7万円）', set: { study: 7, studyYears: 5 } }] },
+      { id: 'study', label: '資格の学習費（年・全パターン共通）', min: 0, max: 60, step: 1, unit: '万円', pre: [{ t: '予備校の目安（総額90万円÷5年＝年18万円）', set: { study: 18, studyYears: 5 } }, { t: '通信講座の目安（総額35万円÷5年＝年7万円）', set: { study: 7, studyYears: 5 } }] },
       { id: 'studyFrom', label: '学習を始める年（税理士）', min: 2027, max: 2033, step: 1, unit: '年' },
-      { id: 'studyYears', label: '学習する期間', min: 1, max: 8, step: 1, unit: '年' },
-      { id: 'qual', label: '資格による年収の上乗せ（最大）', min: 0, max: 200, step: 10, unit: '万円', tool: 'qualinfo' },
-      { id: 'qualFrom', label: '上乗せが満額になる年（その3年前から半額）', min: 2029, max: 2036, step: 1, unit: '年' }
+      { id: 'studyYears', label: '学習する期間', min: 1, max: 8, step: 1, unit: '年', tool: 'qualinfo' }
     ] },
     { g: '住まい', presets: true, items: [
       { id: 'rentSai', label: '埼玉の家賃（月）', min: 8, max: 25, step: 0.5, unit: '万円' },
@@ -57,7 +55,7 @@
   var PATH_HTML = '<div class="tool" data-minkids="1"><div class="tool-t">妻の働き方（子どもが生まれたあと）</div>' +
     '<div class="seg stack" role="radiogroup" aria-label="妻の働き方"><input type="radio" name="wp" id="wp-return" checked><label for="wp-return">復帰する（産休→育休→時短→フル）</label>' +
     '<input type="radio" name="wp" id="wp-part"><label for="wp-part">退職してパート（従来の想定）</label></div></div>';
-  var QUAL_HTML = '<div class="tool"><div class="tool-t">目安（税理士の場合）</div><p class="tool-o">学習費：予備校で5科目80〜100万円、通信講座で20〜50万円。合格まで2〜5年、さらに登録に実務2年。<br>年収：科目合格者の平均は1科目514万・2科目543万・3科目565万、税理士登録後は764万円（MS-Japan調査）。東京の事業会社の初期値600万円と比べると、登録後で約164万円の差です。事業会社に残る場合は一部しか上乗せされない想定で、初期値は60万円です。</p></div>';
+  var QUAL_HTML = '<div class="tool"><div class="tool-t">目安（税理士の場合）</div><p class="tool-o">資格を取ること自体は、全パターンに共通の前提の経費として入れています。年収の上乗せは見込んでいません。<br>学習費：予備校で5科目80〜100万円、通信講座で20〜50万円。合格まで2〜5年、さらに登録に実務2年。</p></div>';
   var LEAVE_HTML = '<div class="tool" data-minkids="1" data-path="part"><div class="tool-t">給付金の目安から入れる</div>' +
     '<div class="tool-row"><label for="lv-m">育休の長さ</label><select id="lv-m"><option value="6">6か月</option><option value="12" selected>1年</option><option value="18">1年半</option></select></div>' +
     '<div class="tool-row"><label for="lv-b">賞与（月給の何か月分）</label><input type="number" id="lv-b" min="0" max="8" step="0.5" value="0"></div>' +
@@ -176,7 +174,7 @@
     $('hero-sub').textContent = netS >= 0 ? 'いまより増える' : 'いまより減る';
     var eqi = function (lab, v, cls) { return '<div class="eq-i ' + (cls || '') + '"><span>' + lab + '</span><b>' + v + '</b></div>'; };
     $('eq').innerHTML = eqi('収入（手取り・児童手当・給付）', fmtN(incS)) + '<i>−</i>' + eqi('住居費（家賃・引っ越し）', fmtN(houseS)) + '<i>−</i>' +
-      eqi('生活費・養育費・車・積立投資など', fmtN(costS - houseS)) + '<i>＝</i>' + eqi('差し引き', sgn(netS), 'sum');
+      eqi('生活費・養育費・車・積立投資・資格の学習費など', fmtN(costS - houseS)) + '<i>＝</i>' + eqi('差し引き', sgn(netS), 'sum');
     $('hero-base').textContent = 'これが「基準」です。0は2027年のはじめの手元の現金と同じ水準で、マイナスは収入より支出が多く、手元の現金が減ることを表します。下のカードの金額は、この基準との差です。';
     var save = p.save * hyr;
     $('hero-save').innerHTML = '';
@@ -201,24 +199,21 @@
     var sellTxt = '売却額 約' + fmtN(sellPrice) + '万円（購入価格の' + p.resalePct + '%）';
     var buyCost = p.price * 0.07 + 20;
     var INFO = {
-      1: { tags: ['埼玉', '賃貸 月' + p.rentSai + '万円', '東京の事業会社＋資格投資'],
-           gain: ['年収の上乗せ（' + (p.qualFrom - 3) + '〜' + (p.qualFrom - 1) + '年は半分、' + p.qualFrom + '年以降は最大' + p.qual + '万円）'],
-           lose: ['資格の学習費 年' + p.study + '万円（' + p.studyFrom + '〜' + (p.studyFrom + p.studyYears - 1) + '年）と、勉強する時間'] },
-      2: { tags: ['東京', '購入 ' + fmtN(p.price) + '万円（変動金利）', '東京の事業会社'], asset: eqVar,
+      1: { tags: ['東京', '購入 ' + fmtN(p.price) + '万円（変動金利）', '東京の事業会社'], asset: eqVar,
            gain: ['家賃の支払いがなくなる', hyr + '年後に売ると、ローンと売却費用を引いて約' + fmtN(eqVar) + '万円残る（' + sellTxt + '）'],
            lose: ['頭金なしで諸費用約' + fmtN(buyCost) + '万円', '変動金利の上昇リスク（' + p.rate0 + '%から最大' + p.rateCap + '%）'] },
-      3: { tags: ['東京', '購入 ' + fmtN(p.price) + '万円（35年固定 ' + p.fixed + '%）', '東京の事業会社'], asset: eqFix,
+      2: { tags: ['東京', '購入 ' + fmtN(p.price) + '万円（' + p.loanYears + '年固定 ' + p.fixed + '%）', '東京の事業会社'], asset: eqFix,
            gain: ['金利が固定で、返済額が読める', hyr + '年後に売ると、ローンと売却費用を引いて約' + fmtN(eqFix) + '万円残る（' + sellTxt + '）'],
            lose: ['頭金なしで諸費用約' + fmtN(buyCost) + '万円', '金利が高めで、月々の返済が大きい'] },
-      4: { tags: ['仙台（名取周辺）', '賃貸 月' + p.rentSen + '万円', '仙台の事業会社 年収' + fmtN(p.sendai) + '万円'],
+      3: { tags: ['仙台（名取周辺）', '賃貸 月' + p.rentSen + '万円', '仙台の事業会社 年収' + fmtN(p.sendai) + '万円'],
            gain: [rentGap(p.rentSen)],
            lose: ['年収が東京より' + fmtN(p.tokyo - p.sendai) + '万円低い', '引っ越し' + fmtN(p.movePay) + '万円、暖房など光熱費が年+' + p.senUtil + '万円'] },
-      5: { tags: ['仙台（名取周辺）', '賃貸 月' + p.rentSen + '万円', '税理士法人 ' + fmtN(p.taxStart) + '→' + fmtN(p.taxEnd) + '万円'],
+      4: { tags: ['仙台（名取周辺）', '賃貸 月' + p.rentSen + '万円', '税理士法人 ' + fmtN(p.taxStart) + '→' + fmtN(p.taxEnd) + '万円'],
            gain: [rentGap(p.rentSen), '登録まで進むと年収が上がる想定（10年目に' + fmtN(p.taxEnd) + '万円）'],
-           lose: ['初年の年収が低い（' + fmtN(p.taxStart) + '万円）', '学習費 年' + p.study + '万円、引っ越し' + fmtN(p.movePay) + '万円'] },
-      6: { tags: ['関西（奈良・京都）', '賃貸 月' + p.rentKan + '万円', '税理士法人（仙台より年収4%増）'],
+           lose: ['初年の年収が低い（' + fmtN(p.taxStart) + '万円）', '引っ越し' + fmtN(p.movePay) + '万円、暖房など光熱費が年+' + p.senUtil + '万円'] },
+      5: { tags: ['関西（奈良・京都）', '賃貸 月' + p.rentKan + '万円', '税理士法人（仙台より年収4%増）'],
            gain: [rentGap(p.rentKan), '登録まで進むと年収が上がる想定（10年目に約' + fmtN(p.taxEnd * 1.04) + '万円）'],
-           lose: ['初年の年収が低い（約' + fmtN(p.taxStart * 1.04) + '万円）', '学習費 年' + p.study + '万円、引っ越し' + fmtN(p.movePay) + '万円'] }
+           lose: ['初年の年収が低い（約' + fmtN(p.taxStart * 1.04) + '万円）', '引っ越し' + fmtN(p.movePay) + '万円'] }
     };
     var maxD = 1;
     for (var q = 1; q < M.NAMES.length; q++) maxD = Math.max(maxD, Math.abs(cur[q].cum[hi] - cur[0].cum[hi]));
@@ -325,7 +320,6 @@
     { t: '仙台の事業会社の年収', how: '+100万円', mod: { sendai: 100 } },
     { t: '税理士法人路線の年収', how: '全期間+100万円', mod: { taxStart: 100, taxEnd: 100 } },
     { t: '税理士法人路線の10年目の年収', how: '+100万円', mod: { taxEnd: 100 } },
-    { t: '資格投資の上乗せ', how: '+50万円', mod: { qual: 50 } },
     { t: '埼玉の家賃', how: '月+1万円', mod: { rentSai: 1 } },
     { t: '仙台の家賃', how: '月+1万円', mod: { rentSen: 1 } },
     { t: '関西の家賃', how: '月+1万円', mod: { rentKan: 1 } },
@@ -366,30 +360,26 @@
       return { s: 'x', x: (l + h2) / 2 };
     }
     var items = [];
-    var s1 = solve(function (x) { return withMod({ sendai: x }, true); }, p.sendai, 1500, 4, 0);
+    var s1 = solve(function (x) { return withMod({ sendai: x }, true); }, p.sendai, 1500, 3, 0);
     items.push(s1.s === 'x' ? '仙台の事業会社の年収が約' + fmtN(s1.x) + '万円（今は' + fmtN(p.sendai) + '万円）になると、埼玉の賃貸と並びます。' :
       s1.s === 'above' ? '仙台の事業会社は、今の設定ですでに埼玉の賃貸と同じか上回っています。' :
       '仙台の事業会社は、年収を1,500万円にしても埼玉の賃貸と並びません。');
-    [[5, '仙台の税理士法人路線'], [6, '関西の税理士法人路線']].forEach(function (t) {
+    [[4, '仙台の税理士法人路線'], [5, '関西の税理士法人路線']].forEach(function (t) {
       var s = solve(function (x) { return withMod({ taxStart: p.taxStart + x, taxEnd: p.taxEnd + x }, true); }, 0, 800, t[0], 0);
-      items.push(s.s === 'x' ? t[1] + 'は、年収が全期間でおよそ+' + fmtN(s.x) + '万円上がると、埼玉の賃貸と並びます。' :
+      items.push(s.s === 'x' && s.x < 1 ? t[1] + 'は、今の設定でほぼ埼玉の賃貸と並んでいます（差は数万円以内）。' : s.s === 'x' ? t[1] + 'は、年収が全期間でおよそ+' + fmtN(s.x) + '万円上がると、埼玉の賃貸と並びます。' :
         s.s === 'above' ? t[1] + 'は、今の設定ですでに埼玉の賃貸と同じか上回っています。' :
         t[1] + 'は、年収を800万円上げても埼玉の賃貸と並びません。');
     });
-    var s4 = solve(function (x) { return withMod({ price: x }, true); }, 500, p.price, 2, 0);
+    var s4 = solve(function (x) { return withMod({ price: x }, true); }, 500, p.price, 1, 0);
     var eq = p.price * p.resalePct / 100 * 0.96 - res0.loanInfo.varBals[hi];
-    var diffEq = cur[2].cum[hi] + eq - cur[0].cum[hi];
+    var diffEq = cur[1].cum[hi] + eq - cur[0].cum[hi];
     items.push('東京で買う（変動）は、' + (s4.s === 'x' ? '価格が約' + fmtN(s4.x) + '万円まで下がると現金の面でも賃貸と並びます。' :
       s4.s === 'above' ? '今の設定で現金の面でも賃貸と同じか上回っています。' : '価格を500万円まで下げても、現金の面では賃貸と並びません。') +
       '売って残るお金（約' + fmtN(eq) + '万円。売却額は購入価格の' + p.resalePct + '%、売却費用4%）を数えると、埼玉の賃貸との差は' + sgn(diffEq) + '万円です。');
-    var s5 = solve(function (x) { return withMod({ rentSai: x }, true); }, p.rentSai, 50, 0, 4);
+    var s5 = solve(function (x) { return withMod({ rentSai: x }, true); }, p.rentSai, 50, 0, 3);
     items.push(s5.s === 'x' ? '埼玉の家賃が月' + s5.x.toFixed(1) + '万円（今は月' + p.rentSai + '万円）を超えると、仙台の事業会社の方が現金は残ります。' :
       s5.s === 'above' ? '埼玉の賃貸は、家賃が月50万円でも仙台の事業会社を上回ります。' :
       '埼玉の賃貸は、今の設定ですでに仙台の事業会社に負けています。');
-    var s6 = solve(function (x) { return withMod({ qual: x }, true); }, 0, 300, 1, 0);
-    items.push(s6.s === 'x' ? '資格投資が実を結んで年収の上乗せが約' + fmtN(s6.x) + '万円（今は' + fmtN(p.qual) + '万円）になると、埼玉の資格投資は賃貸のままを上回ります。' :
-      s6.s === 'above' ? '資格投資は、今の設定ですでに賃貸のままと同じか上回っています。' :
-      '資格投資は、上乗せが300万円でも賃貸のままを上回りません。');
     $('be').innerHTML = items.map(function (x) { return '<li>' + x + '</li>'; }).join('');
 
     var rows = [];
