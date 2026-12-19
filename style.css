@@ -68,6 +68,12 @@ button,input{font:inherit}
 .num span{font-size:11px;color:var(--sub);white-space:nowrap}
 .ctl.chg .num input{color:var(--accent)}
 .ctl.chg .num{border-color:#9dbcf0}
+.tool{margin:-4px 0 16px;padding:12px;background:var(--soft);border-radius:10px;font-size:13px}
+.tool-t{font-weight:700;margin-bottom:8px}
+.tool-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.tool-row label{color:var(--sub)}
+.tool select,.tool input{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:6px;padding:2px 6px;background:#fff;width:96px;text-align:right}
+.tool-o{margin:8px 0;line-height:1.6;color:var(--ink)}
 .presets{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
 
 /* メイン */

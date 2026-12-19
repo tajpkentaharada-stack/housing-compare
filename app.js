@@ -10,7 +10,7 @@
       { id: 'b2', label: '第2子の誕生年', min: 2027, max: 2034, step: 1, unit: '年', minKids: 2 },
       { id: 'b3', label: '第3子の誕生年', min: 2027, max: 2036, step: 1, unit: '年', minKids: 3 },
       { id: 'wife', label: '妻の今の年収（額面）', min: 0, max: 600, step: 10, unit: '万円' },
-      { id: 'wifeLeave', label: '妻の産休・育休中の収入', min: 0, max: 250, step: 10, unit: '万円', minKids: 1 },
+      { id: 'wifeLeave', label: '妻の産休・育休中の収入（1回の出産あたり）', min: 0, max: 500, step: 10, unit: '万円', minKids: 1, tool: 'leave' },
       { id: 'wifeKid', label: '妻の子育て期の収入', min: 0, max: 200, step: 10, unit: '万円', minKids: 1 },
       { id: 'partFrom', label: '妻の仕事復帰の年', min: 2028, max: 2036, step: 1, unit: '年', minKids: 1 },
       { id: 'wifePart', label: '妻の復帰後の年収', min: 0, max: 400, step: 10, unit: '万円', minKids: 1 }
@@ -20,7 +20,7 @@
       { id: 'tokyoGrow', label: '東京の年収の伸び', min: 0, max: 4, step: 0.5, unit: '%/年' },
       { id: 'sendai', label: '仙台の事業会社', min: 350, max: 800, step: 10, unit: '万円' },
       { id: 'senGrow', label: '仙台の年収の伸び', min: 0, max: 5, step: 0.5, unit: '%/年' },
-      { id: 'taxStart', label: '税理士法人路線の初年', min: 300, max: 600, step: 10, unit: '万円' },
+      { id: 'taxStart', label: '税理士法人路線の初年', min: 300, max: 600, step: 10, unit: '万円', pre: [{ t: '科目合格者の平均を入れる（514→764万円）', set: { taxStart: 514, taxEnd: 764 } }] },
       { id: 'taxEnd', label: '税理士法人路線の10年目', min: 450, max: 1000, step: 10, unit: '万円' },
       { id: 'qual', label: '資格投資の上乗せ（埼玉の路線）', min: 0, max: 150, step: 10, unit: '万円' }
     ] },
@@ -28,8 +28,8 @@
       { id: 'rentSai', label: '埼玉の家賃（月）', min: 8, max: 25, step: 0.5, unit: '万円' },
       { id: 'rentSen', label: '仙台の家賃（月・駐車場込み）', min: 5, max: 15, step: 0.1, unit: '万円' },
       { id: 'rentKan', label: '関西の家賃（月・駐車場込み）', min: 6, max: 20, step: 0.1, unit: '万円' },
-      { id: 'price', label: '東京の購入価格', min: 3000, max: 8000, step: 100, unit: '万円' },
-      { id: 'rate0', label: '変動金利（当初）', min: 0.5, max: 3, step: 0.05, unit: '%' },
+      { id: 'price', label: '東京の購入価格', min: 3000, max: 9000, step: 100, unit: '万円', pre: [{ t: 'さいたま市の平均（約3,700万円）', set: { price: 3700 } }, { t: '23区の平均（約8,800万円）', set: { price: 8800 } }] },
+      { id: 'rate0', label: '変動金利（当初）', min: 0.5, max: 3, step: 0.05, unit: '%', pre: [{ t: '2026年12月の相場を入れる（変動1.2%・固定3.85%）', set: { rate0: 1.2, fixed: 3.85 } }] },
       { id: 'rateStep', label: '変動金利の年間上昇', min: 0, max: 0.5, step: 0.05, unit: '%' },
       { id: 'rateCap', label: '変動金利の上限', min: 1, max: 4, step: 0.1, unit: '%' },
       { id: 'fixed', label: '35年固定の金利', min: 2, max: 5, step: 0.05, unit: '%' }
@@ -43,6 +43,10 @@
       { id: 'cash0', label: 'いまの手元の現金（貯蓄）', min: 0, max: 3000, step: 50, unit: '万円' }
     ] }
   ];
+  var LEAVE_HTML = '<div class="tool" data-minkids="1"><div class="tool-t">給付金の目安から入れる</div>' +
+    '<div class="tool-row"><label for="lv-m">育休の長さ</label><select id="lv-m"><option value="6">6か月</option><option value="12" selected>1年</option><option value="18">1年半</option></select></div>' +
+    '<div class="tool-row"><label for="lv-b">賞与（月給の何か月分）</label><input type="number" id="lv-b" min="0" max="8" step="0.5" value="0"></div>' +
+    '<p class="tool-o" id="lv-out"></p><button class="btn" type="button" id="lv-go">この金額を入れる</button></div>';
   var ALL = [];
   CFG.forEach(function (g) { g.items.forEach(function (c) { ALL.push(c); }); });
 
@@ -57,11 +61,13 @@
     html += '<details class="grp" ' + (gi < 4 ? 'open' : '') + '><summary>' + g.g + '</summary><div class="grp-body">';
     if (g.presets) html += '<div class="presets"><button class="btn" type="button" data-preset="2">2LDKの相場を入れる</button><button class="btn" type="button" data-preset="3">3LDKの相場を入れる</button></div>';
     g.items.forEach(function (c) {
+      if (c.pre) html += '<div class="presets">' + c.pre.map(function (b) { return '<button class="btn" type="button" data-set=\'' + JSON.stringify(b.set) + '\'>' + b.t + '</button>'; }).join('') + '</div>';
       html += '<div class="ctl" data-id="' + c.id + '" data-minkids="' + (c.minKids || 0) + '">' +
         '<label for="' + c.id + '">' + c.label + '</label><div class="row">' +
         '<input type="range" id="' + c.id + '" min="' + c.min + '" max="' + c.max + '" step="' + c.step + '" value="' + D[c.id] + '">' +
         '<div class="num"><input type="number" id="n-' + c.id + '" min="' + c.min + '" max="' + c.max + '" step="' + c.step + '" value="' + D[c.id] + '" aria-label="' + c.label + 'の数値"><span>' + c.unit + '</span></div>' +
         '</div></div>';
+      if (c.tool === 'leave') html += LEAVE_HTML;
     });
     html += '</div></details>';
   });
@@ -76,6 +82,15 @@
 
   // ---- 状態 ----
   function kidsN() { for (var k = 0; k < 4; k++) if ($('kids-' + k).checked) return k; return 2; }
+  // 出産手当金: 月給の2/3×98日。育児休業給付金: 月給の67%（6か月まで）、以降50%。賞与は基準に入らない
+  var MON_CAP = 47.07;
+  function leaveCalc(wife) {
+    var b = Math.max(0, parseFloat($('lv-b').value) || 0), m = parseFloat($('lv-m').value);
+    var mon = Math.min(MON_CAP, wife / (12 + b));
+    var birth = mon * 2 / 3 * (98 / 30);
+    var ikuku = mon * (Math.min(m, 6) * 0.67 + Math.max(m - 6, 0) * 0.5);
+    return { b: b, mon: mon, birth: birth, ikuku: ikuku, total: birth + ikuku };
+  }
   function readParams() {
     var p = {};
     ALL.forEach(function (c) { p[c.id] = parseFloat($(c.id).value); });
@@ -124,6 +139,9 @@
       box.classList.toggle('chg', Math.abs(v - D[c.id]) > 1e-9);
       box.style.display = (c.minKids && n < c.minKids) ? 'none' : '';
     });
+    document.querySelectorAll('.tool[data-minkids]').forEach(function (t) { t.style.display = n < +t.getAttribute('data-minkids') ? 'none' : ''; });
+    var lc = leaveCalc(p.wife);
+    $('lv-out').innerHTML = '妻の年収' + fmtN(p.wife) + '万円（賞与' + lc.b + 'か月分）から、月給（賞与を除く）は約' + lc.mon.toFixed(1) + '万円。<br>出産手当金 約' + fmtN(lc.birth) + '万円 ＋ 育休給付 約' + fmtN(lc.ikuku) + '万円 ＝ <b>約' + fmtN(lc.total) + '万円</b>';
 
     var idx = M.NAMES.map(function (_, i) { return i; });
     idx.sort(function (a, b) { return cur[b].cum[hi] - cur[a].cum[hi]; });
@@ -363,6 +381,16 @@
       render();
     });
   });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-set]');
+    if (!b) return;
+    var set = JSON.parse(b.getAttribute('data-set'));
+    Object.keys(set).forEach(function (id) { setVal(id, set[id]); });
+    render();
+  });
+  $('lv-m').addEventListener('change', render);
+  $('lv-b').addEventListener('input', render);
+  $('lv-go').addEventListener('click', function () { setVal('wifeLeave', Math.round(leaveCalc(parseFloat($('wife').value)).total / 10) * 10); render(); });
   $('reset').addEventListener('click', function () {
     ALL.forEach(function (c) { setVal(c.id, D[c.id]); });
     $('kids-2').checked = true; $('h-10').checked = true;
