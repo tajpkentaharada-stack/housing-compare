@@ -25,8 +25,14 @@
       { id: 'sendai', label: '仙台の事業会社', min: 350, max: 800, step: 10, unit: '万円' },
       { id: 'senGrow', label: '仙台の年収の伸び', min: 0, max: 5, step: 0.5, unit: '%/年' },
       { id: 'taxStart', label: '税理士法人路線の初年', min: 300, max: 600, step: 10, unit: '万円', pre: [{ t: '科目合格者の平均を入れる（514→764万円）', set: { taxStart: 514, taxEnd: 764 } }] },
-      { id: 'taxEnd', label: '税理士法人路線の10年目', min: 450, max: 1000, step: 10, unit: '万円' },
-      { id: 'qual', label: '資格投資の年収上乗せ（最大・7年目〜）', min: 0, max: 150, step: 10, unit: '万円' }
+      { id: 'taxEnd', label: '税理士法人路線の10年目', min: 450, max: 1000, step: 10, unit: '万円' }
+    ] },
+    { g: '資格の計画', items: [
+      { id: 'study', label: '資格の学習費（年）', min: 0, max: 60, step: 1, unit: '万円', pre: [{ t: '予備校の目安（総額90万円÷5年＝年18万円）', set: { study: 18, studyYears: 5 } }, { t: '通信講座の目安（総額35万円÷5年＝年7万円）', set: { study: 7, studyYears: 5 } }] },
+      { id: 'studyFrom', label: '学習を始める年（税理士）', min: 2027, max: 2033, step: 1, unit: '年' },
+      { id: 'studyYears', label: '学習する期間', min: 1, max: 8, step: 1, unit: '年' },
+      { id: 'qual', label: '資格による年収の上乗せ（最大）', min: 0, max: 200, step: 10, unit: '万円', tool: 'qualinfo' },
+      { id: 'qualFrom', label: '上乗せが満額になる年（その3年前から半額）', min: 2029, max: 2036, step: 1, unit: '年' }
     ] },
     { g: '住まい', presets: true, items: [
       { id: 'rentSai', label: '埼玉の家賃（月）', min: 8, max: 25, step: 0.5, unit: '万円' },
@@ -42,7 +48,6 @@
     ] },
     { g: 'その他の費用', items: [
       { id: 'save', label: '積立投資（年）', min: 0, max: 200, step: 6, unit: '万円' },
-      { id: 'study', label: '資格の学習費（年・2〜6年目）', min: 0, max: 40, step: 1, unit: '万円' },
       { id: 'movePay', label: '引っ越し費用（仙台・関西）', min: 0, max: 150, step: 10, unit: '万円' },
       { id: 'senUtil', label: '仙台の暖房など光熱費の上乗せ（年）', min: 0, max: 15, step: 1, unit: '万円' },
       { id: 'ortho', label: '矯正費用（2027年）', min: 0, max: 200, step: 10, unit: '万円' },
@@ -52,6 +57,7 @@
   var PATH_HTML = '<div class="tool" data-minkids="1"><div class="tool-t">妻の働き方（子どもが生まれたあと）</div>' +
     '<div class="seg stack" role="radiogroup" aria-label="妻の働き方"><input type="radio" name="wp" id="wp-return" checked><label for="wp-return">復帰する（産休→育休→時短→フル）</label>' +
     '<input type="radio" name="wp" id="wp-part"><label for="wp-part">退職してパート（従来の想定）</label></div></div>';
+  var QUAL_HTML = '<div class="tool"><div class="tool-t">目安（税理士の場合）</div><p class="tool-o">学習費：予備校で5科目80〜100万円、通信講座で20〜50万円。合格まで2〜5年、さらに登録に実務2年。<br>年収：科目合格者の平均は1科目514万・2科目543万・3科目565万、税理士登録後は764万円（MS-Japan調査）。東京の事業会社の初期値600万円と比べると、登録後で約164万円の差です。事業会社に残る場合は一部しか上乗せされない想定で、初期値は60万円です。</p></div>';
   var LEAVE_HTML = '<div class="tool" data-minkids="1" data-path="part"><div class="tool-t">給付金の目安から入れる</div>' +
     '<div class="tool-row"><label for="lv-m">育休の長さ</label><select id="lv-m"><option value="6">6か月</option><option value="12" selected>1年</option><option value="18">1年半</option></select></div>' +
     '<div class="tool-row"><label for="lv-b">賞与（月給の何か月分）</label><input type="number" id="lv-b" min="0" max="8" step="0.5" value="0"></div>' +
@@ -78,6 +84,7 @@
         '</div></div>';
       if (c.tool === 'leave') html += LEAVE_HTML;
       if (c.tool === 'path') html += PATH_HTML;
+      if (c.tool === 'qualinfo') html += QUAL_HTML;
     });
     html += '</div></details>';
   });
@@ -195,8 +202,8 @@
     var buyCost = p.price * 0.07 + 20;
     var INFO = {
       1: { tags: ['埼玉', '賃貸 月' + p.rentSai + '万円', '東京の事業会社＋資格投資'],
-           gain: ['年収の上乗せ（4〜6年目は半分、7年目以降は最大' + p.qual + '万円）'],
-           lose: ['資格の学習費 年' + p.study + '万円（2〜6年目）と、勉強する時間'] },
+           gain: ['年収の上乗せ（' + (p.qualFrom - 3) + '〜' + (p.qualFrom - 1) + '年は半分、' + p.qualFrom + '年以降は最大' + p.qual + '万円）'],
+           lose: ['資格の学習費 年' + p.study + '万円（' + p.studyFrom + '〜' + (p.studyFrom + p.studyYears - 1) + '年）と、勉強する時間'] },
       2: { tags: ['東京', '購入 ' + fmtN(p.price) + '万円（変動金利）', '東京の事業会社'], asset: eqVar,
            gain: ['家賃の支払いがなくなる', hyr + '年後に売ると、ローンと売却費用を引いて約' + fmtN(eqVar) + '万円残る（' + sellTxt + '）'],
            lose: ['頭金なしで諸費用約' + fmtN(buyCost) + '万円', '変動金利の上昇リスク（' + p.rate0 + '%から最大' + p.rateCap + '%）'] },
