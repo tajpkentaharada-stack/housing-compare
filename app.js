@@ -9,11 +9,15 @@
       { id: 'b1', label: '第1子の誕生年', min: 2027, max: 2032, step: 1, unit: '年', minKids: 1 },
       { id: 'b2', label: '第2子の誕生年', min: 2027, max: 2034, step: 1, unit: '年', minKids: 2 },
       { id: 'b3', label: '第3子の誕生年', min: 2027, max: 2036, step: 1, unit: '年', minKids: 3 },
-      { id: 'wife', label: '妻の今の年収（額面）', min: 0, max: 600, step: 10, unit: '万円' },
-      { id: 'wifeLeave', label: '妻の産休・育休中の収入（1回の出産あたり）', min: 0, max: 500, step: 10, unit: '万円', minKids: 1, tool: 'leave' },
-      { id: 'wifeKid', label: '妻の子育て期の収入', min: 0, max: 200, step: 10, unit: '万円', minKids: 1 },
-      { id: 'partFrom', label: '妻の仕事復帰の年', min: 2028, max: 2036, step: 1, unit: '年', minKids: 1 },
-      { id: 'wifePart', label: '妻の復帰後の年収', min: 0, max: 400, step: 10, unit: '万円', minKids: 1 }
+      { id: 'wife', label: '妻の今の年収（額面・フルタイム）', min: 0, max: 600, step: 10, unit: '万円', tool: 'path' },
+      { id: 'lvMonths', label: '育休の長さ（産休のあと）', min: 0, max: 36, step: 1, unit: 'か月', minKids: 1, path: 'return' },
+      { id: 'shortAge', label: '時短勤務は子が何歳まで（0で時短なし）', min: 0, max: 12, step: 1, unit: '歳', minKids: 1, path: 'return' },
+      { id: 'shortRatio', label: '時短中の給与（フルタイム比）', min: 50, max: 100, step: 5, unit: '%', minKids: 1, path: 'return' },
+      { id: 'bonusM', label: '賞与（月給の何か月分・給付の計算用）', min: 0, max: 8, step: 0.5, unit: 'か月', minKids: 1, path: 'return' },
+      { id: 'wifeLeave', label: '妻の産休・育休中の収入（1回の出産あたり）', min: 0, max: 500, step: 10, unit: '万円', minKids: 1, path: 'part', tool: 'leave' },
+      { id: 'wifeKid', label: '妻の子育て期の収入', min: 0, max: 200, step: 10, unit: '万円', minKids: 1, path: 'part' },
+      { id: 'partFrom', label: '妻の仕事復帰の年', min: 2028, max: 2036, step: 1, unit: '年', minKids: 1, path: 'part' },
+      { id: 'wifePart', label: '妻の復帰後の年収', min: 0, max: 400, step: 10, unit: '万円', minKids: 1, path: 'part' }
     ] },
     { g: '健太さんの年収（額面）', items: [
       { id: 'tokyo', label: '東京の事業会社', min: 400, max: 900, step: 10, unit: '万円' },
@@ -43,7 +47,10 @@
       { id: 'cash0', label: 'いまの手元の現金（貯蓄）', min: 0, max: 3000, step: 50, unit: '万円' }
     ] }
   ];
-  var LEAVE_HTML = '<div class="tool" data-minkids="1"><div class="tool-t">給付金の目安から入れる</div>' +
+  var PATH_HTML = '<div class="tool" data-minkids="1"><div class="tool-t">妻の働き方（子どもが生まれたあと）</div>' +
+    '<div class="seg stack" role="radiogroup" aria-label="妻の働き方"><input type="radio" name="wp" id="wp-return" checked><label for="wp-return">復帰する（産休→育休→時短→フル）</label>' +
+    '<input type="radio" name="wp" id="wp-part"><label for="wp-part">退職してパート（従来の想定）</label></div></div>';
+  var LEAVE_HTML = '<div class="tool" data-minkids="1" data-path="part"><div class="tool-t">給付金の目安から入れる</div>' +
     '<div class="tool-row"><label for="lv-m">育休の長さ</label><select id="lv-m"><option value="6">6か月</option><option value="12" selected>1年</option><option value="18">1年半</option></select></div>' +
     '<div class="tool-row"><label for="lv-b">賞与（月給の何か月分）</label><input type="number" id="lv-b" min="0" max="8" step="0.5" value="0"></div>' +
     '<p class="tool-o" id="lv-out"></p><button class="btn" type="button" id="lv-go">この金額を入れる</button></div>';
@@ -62,12 +69,13 @@
     if (g.presets) html += '<div class="presets"><button class="btn" type="button" data-preset="2">2LDKの相場を入れる</button><button class="btn" type="button" data-preset="3">3LDKの相場を入れる</button></div>';
     g.items.forEach(function (c) {
       if (c.pre) html += '<div class="presets">' + c.pre.map(function (b) { return '<button class="btn" type="button" data-set=\'' + JSON.stringify(b.set) + '\'>' + b.t + '</button>'; }).join('') + '</div>';
-      html += '<div class="ctl" data-id="' + c.id + '" data-minkids="' + (c.minKids || 0) + '">' +
+      html += '<div class="ctl" data-id="' + c.id + '" data-minkids="' + (c.minKids || 0) + '" data-path="' + (c.path || '') + '">' +
         '<label for="' + c.id + '">' + c.label + '</label><div class="row">' +
         '<input type="range" id="' + c.id + '" min="' + c.min + '" max="' + c.max + '" step="' + c.step + '" value="' + D[c.id] + '">' +
         '<div class="num"><input type="number" id="n-' + c.id + '" min="' + c.min + '" max="' + c.max + '" step="' + c.step + '" value="' + D[c.id] + '" aria-label="' + c.label + 'の数値"><span>' + c.unit + '</span></div>' +
         '</div></div>';
       if (c.tool === 'leave') html += LEAVE_HTML;
+      if (c.tool === 'path') html += PATH_HTML;
     });
     html += '</div></details>';
   });
@@ -95,6 +103,7 @@
     var p = {};
     ALL.forEach(function (c) { p[c.id] = parseFloat($(c.id).value); });
     p.nKids = kidsN();
+    p.wifePath = $('wp-part').checked ? 'part' : 'return';
     return p;
   }
   var HZ = { 'h-3': 2, 'h-5': 4, 'h-10': 9 };
@@ -105,6 +114,7 @@
     var q = new URLSearchParams();
     ALL.forEach(function (c) { if (Math.abs(parseFloat($(c.id).value) - D[c.id]) > 1e-9) q.set(c.id, $(c.id).value); });
     if (kidsN() !== 2) q.set('n', String(kidsN()));
+    if ($('wp-part').checked) q.set('wp', 'part');
     if (!$('h-10').checked) q.set('h', $('h-3').checked ? '3' : '5');
     var s = q.toString();
     try { history.replaceState(null, '', location.pathname + (s ? '?' + s : '') + location.hash); } catch (e) {}
@@ -113,12 +123,13 @@
     var q = new URLSearchParams(location.search);
     ALL.forEach(function (c) { if (q.has(c.id) && isFinite(parseFloat(q.get(c.id)))) setVal(c.id, parseFloat(q.get(c.id))); });
     if (/^[0-3]$/.test(q.get('n') || '')) $('kids-' + q.get('n')).checked = true;
+    if (q.get('wp') === 'part') $('wp-part').checked = true;
     if (q.get('h') === '3') $('h-3').checked = true;
     if (q.get('h') === '5') $('h-5').checked = true;
   })();
 
   var baseCache = {};
-  function baseFor(n) { return baseCache[n] || (baseCache[n] = M.compute({ nKids: n }).byN[n]); }
+  function baseFor(n, wp) { var k = n + wp; return baseCache[k] || (baseCache[k] = M.compute({ nKids: n, wifePath: wp }).byN[n]); }
   var chart = null;
 
   function render() {
@@ -129,7 +140,7 @@
     var cmpN = n > 0 ? 0 : 2;
     var cmpLabel = n > 0 ? '子なしなら ' : '子2人なら ';
     var other = res.byN[cmpN];
-    var bs = baseFor(n);
+    var bs = baseFor(n, p.wifePath);
     var hi = horizon(), hyr = hi + 1;
     var kidsTxt = n === 0 ? '子どもなし' : '子ども' + n + '人';
 
@@ -137,9 +148,9 @@
       var v = parseFloat($(c.id).value);
       var box = $(c.id).closest('.ctl');
       box.classList.toggle('chg', Math.abs(v - D[c.id]) > 1e-9);
-      box.style.display = (c.minKids && n < c.minKids) ? 'none' : '';
+      box.style.display = ((c.minKids && n < c.minKids) || (c.path && c.path !== p.wifePath)) ? 'none' : '';
     });
-    document.querySelectorAll('.tool[data-minkids]').forEach(function (t) { t.style.display = n < +t.getAttribute('data-minkids') ? 'none' : ''; });
+    document.querySelectorAll('.tool[data-minkids]').forEach(function (t) { var pa = t.getAttribute('data-path'); t.style.display = (n < +t.getAttribute('data-minkids') || (pa && pa !== p.wifePath)) ? 'none' : ''; });
     var lc = leaveCalc(p.wife);
     $('lv-out').innerHTML = '妻の年収' + fmtN(p.wife) + '万円（賞与' + lc.b + 'か月分）から、月給（賞与を除く）は約' + lc.mon.toFixed(1) + '万円。<br>出産手当金 約' + fmtN(lc.birth) + '万円 ＋ 育休給付 約' + fmtN(lc.ikuku) + '万円 ＝ <b>約' + fmtN(lc.total) + '万円</b>';
 
@@ -247,6 +258,17 @@
       body += '<td><strong>' + sgn(s.cum[M.H - 1]) + '</strong></td></tr>';
     });
     $('tbl').innerHTML = head + body + '</tbody>';
+    // 妻の収入の年表
+    var wr = cur[0].wife;
+    var wh = '<thead><tr><th>項目</th>';
+    for (var wk = 0; wk < M.H; wk++) wh += '<th>' + (M.YEAR0 + wk) + '</th>';
+    wh += '<th>10年計</th></tr></thead><tbody>';
+    var wsum = function (f) { var s = 0; wr.forEach(function (x) { s += f(x); }); return s; };
+    wh += '<tr><td>その年の状態</td>' + wr.map(function (x) { return '<td class="st">' + x.label.split('・').join('<br>') + '</td>'; }).join('') + '<td></td></tr>';
+    wh += '<tr><td>働いた分（額面）</td>' + wr.map(function (x) { return '<td>' + fmtN(x.gross) + '</td>'; }).join('') + '<td>' + fmtN(wsum(function (x) { return x.gross; })) + '</td></tr>';
+    wh += '<tr><td>給付金（非課税）</td>' + wr.map(function (x) { return '<td>' + (x.ben ? fmtN(x.ben) : '–') + '</td>'; }).join('') + '<td>' + fmtN(wsum(function (x) { return x.ben; })) + '</td></tr>';
+    wh += '<tr class="tot"><td>世帯に入る額（手取り＋給付）</td>' + wr.map(function (x) { return '<td><strong>' + fmtN(x.inc) + '</strong></td>'; }).join('') + '<td><strong>' + fmtN(wsum(function (x) { return x.inc; })) + '</strong></td></tr></tbody>';
+    $('wtbl').innerHTML = wh;
     writeUrl();
     scheduleLevers();
   }
@@ -256,6 +278,9 @@
     { t: '妻の子育て期の収入', how: '年に+100万円', mod: { wifeKid: 100 }, kids: true },
     { t: '妻の復帰後の年収', how: '年に+100万円', mod: { wifePart: 100 }, kids: true },
     { t: '妻の仕事復帰の年', how: '2年早く', mod: { partFrom: -2 }, kids: true },
+    { t: '育休の長さ', how: '+6か月', mod: { lvMonths: 6 }, kids: true },
+    { t: '時短勤務の期間', how: '子が+3歳まで', mod: { shortAge: 3 }, kids: true },
+    { t: '時短中の給与', how: '+10%', mod: { shortRatio: 10 }, kids: true },
     { t: '妻の今の年収', how: '+100万円', mod: { wife: 100 } },
     { t: '子どもの誕生年', how: '2年遅く', mod: { b1: 2, b2: 2, b3: 2 }, kids: true },
     { t: '東京の事業会社の年収', how: '+100万円', mod: { tokyo: 100 } },
@@ -393,7 +418,7 @@
   $('lv-go').addEventListener('click', function () { setVal('wifeLeave', Math.round(leaveCalc(parseFloat($('wife').value)).total / 10) * 10); render(); });
   $('reset').addEventListener('click', function () {
     ALL.forEach(function (c) { setVal(c.id, D[c.id]); });
-    $('kids-2').checked = true; $('h-10').checked = true;
+    $('kids-2').checked = true; $('h-10').checked = true; $('wp-return').checked = true;
     render();
   });
   $('copy').addEventListener('click', function () {

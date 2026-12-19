@@ -9,6 +9,7 @@
     rentSai: 13.5, rentSen: 8.8, rentKan: 9,
     price: 5000, rate0: 1.2, rateStep: 0.2, rateCap: 2.5, fixed: 3.85,
     wife: 430, wifeLeave: 160, wifeKid: 0, wifePart: 100, partFrom: 2033,
+    wifePath: 'return', lvMonths: 12, shortAge: 3, shortRatio: 75, bonusM: 0,
     save: 66, study: 15, ortho: 100, movePay: 50, senUtil: 3, tokyoGrow: 1, senGrow: 1
   };
 
@@ -69,14 +70,43 @@
         for (var j = 0; j < ys.length; j++) if (YEAR0 + i >= ys[j]) a += (j === 2) ? 36 : (YEAR0 + i - ys[j] < 3) ? 18 : 12;
         return a;
       }
-      function wifeNet(i) {
-        var y = YEAR0 + i;
-        if (n === 0) return net(p.wife * Math.pow(1.01, i));
-        if (y < ys[0]) return net(p.wife);
-        if (ys.indexOf(y) >= 0) return p.wifeLeave;
-        if (y >= p.partFrom) return p.wifePart;
-        return p.wifeKid;
+      // 妻の収入。戻り値 {inc: 手取り+給付, gross: 働いた分の額面, ben: 給付金, label: 状態}
+      var wifeRows = [];
+      function wifeCalc(i) {
+        var y = YEAR0 + i, r;
+        if (n === 0) { r = { inc: net(p.wife * Math.pow(1.01, i)), gross: p.wife * Math.pow(1.01, i), ben: 0, label: '働く' }; return r; }
+        if (p.wifePath === 'part') {
+          if (y < ys[0]) r = { inc: net(p.wife), gross: p.wife, ben: 0, label: '通常勤務' };
+          else if (ys.indexOf(y) >= 0) r = { inc: p.wifeLeave, gross: 0, ben: p.wifeLeave, label: '産休・育休' };
+          else if (y >= p.partFrom) r = { inc: p.wifePart, gross: p.wifePart, ben: 0, label: 'パート' };
+          else r = { inc: p.wifeKid, gross: p.wifeKid, ben: 0, label: '子育て期' };
+          return r;
+        }
+        // 復帰する場合: 出産は年の7月と仮定。産休(産前6週+産後8週)→育休→時短→フル、を月ごとに数える
+        var mon = Math.min(47.07, p.wife / (12 + p.bonusM));
+        var matLen = 98 / 30, cnt = { full: 0, short: 0, mat: 0, leave: 0 }, gross = 0, ben = 0;
+        for (var mo = 0; mo < 12; mo++) {
+          var t = i * 12 + mo + 0.5, inMat = false, inLeave = false, lvIdx = 0, inShort = false;
+          for (var j = 0; j < ys.length; j++) {
+            var bt = (ys[j] - YEAR0) * 12 + 6, ms = bt - 1.5, me = ms + matLen, le = me + p.lvMonths;
+            if (t >= ms && t < me) inMat = true;
+            else if (t >= me && t < le) { if (!inLeave) lvIdx = t - me; inLeave = true; }
+            else if (t >= le && (t - bt) / 12 < p.shortAge) inShort = true;
+          }
+          if (inMat) { ben += mon * 2 / 3; cnt.mat++; }
+          else if (inLeave) { ben += mon * (lvIdx < 6 ? 0.67 : 0.5); cnt.leave++; }
+          else if (inShort) { gross += p.wife / 12 * p.shortRatio / 100; cnt.short++; }
+          else { gross += p.wife / 12; cnt.full++; }
+        }
+        var parts = [];
+        if (cnt.mat) parts.push('産休' + cnt.mat + 'か月');
+        if (cnt.leave) parts.push('育休' + cnt.leave + 'か月');
+        if (cnt.short) parts.push('時短' + cnt.short + 'か月');
+        if (cnt.full) parts.push(cnt.full === 12 ? '通常勤務' : 'フル' + cnt.full + 'か月');
+        return { inc: (gross > 0 ? net(gross) : 0) + ben, gross: gross, ben: ben, label: parts.join('・') };
       }
+      function wifeNet(i) { return wifeRows[i].inc; }
+      for (var wi = 0; wi < H; wi++) wifeRows.push(wifeCalc(wi));
       function common(i, sendai) {
         var n = nKids(i);
         var food = 84 + 24 * n;
@@ -131,7 +161,7 @@
       return list.map(function (a) {
         var c = [], s = 0;
         for (var i = 0; i < H; i++) { s += a[i]; c.push(s); }
-        return { annual: a, cum: c };
+        return { annual: a, cum: c, wife: wifeRows };
       });
     }
 

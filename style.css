@@ -74,6 +74,10 @@ button,input{font:inherit}
 .tool-row label{color:var(--sub)}
 .tool select,.tool input{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:6px;padding:2px 6px;background:#fff;width:96px;text-align:right}
 .tool-o{margin:8px 0;line-height:1.6;color:var(--ink)}
+.seg.stack{display:flex;flex-direction:column;border-radius:12px;width:100%}
+.seg.stack label{text-align:center;border-radius:9px;white-space:normal}
+td.st{font-size:12px;color:var(--sub);line-height:1.5;white-space:nowrap;text-align:right}
+tr.tot td{border-top:2px solid var(--ink)}
 .presets{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
 
 /* メイン */
