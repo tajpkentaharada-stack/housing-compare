@@ -26,13 +26,15 @@
       { id: 'senGrow', label: '仙台の年収の伸び', min: 0, max: 5, step: 0.5, unit: '%/年' },
       { id: 'taxStart', label: '税理士法人路線の初年', min: 300, max: 600, step: 10, unit: '万円', pre: [{ t: '科目合格者の平均を入れる（514→764万円）', set: { taxStart: 514, taxEnd: 764 } }] },
       { id: 'taxEnd', label: '税理士法人路線の10年目', min: 450, max: 1000, step: 10, unit: '万円' },
-      { id: 'qual', label: '資格投資の上乗せ（埼玉の路線）', min: 0, max: 150, step: 10, unit: '万円' }
+      { id: 'qual', label: '資格投資の年収上乗せ（最大・7年目〜）', min: 0, max: 150, step: 10, unit: '万円' }
     ] },
     { g: '住まい', presets: true, items: [
       { id: 'rentSai', label: '埼玉の家賃（月）', min: 8, max: 25, step: 0.5, unit: '万円' },
       { id: 'rentSen', label: '仙台の家賃（月・駐車場込み）', min: 5, max: 15, step: 0.1, unit: '万円' },
       { id: 'rentKan', label: '関西の家賃（月・駐車場込み）', min: 6, max: 20, step: 0.1, unit: '万円' },
       { id: 'price', label: '東京の購入価格', min: 3000, max: 9000, step: 100, unit: '万円', pre: [{ t: 'さいたま市の平均（約3,700万円）', set: { price: 3700 } }, { t: '23区の平均（約8,800万円）', set: { price: 8800 } }] },
+      { id: 'loanYears', label: 'ローン年数（購入）', min: 20, max: 50, step: 1, unit: '年' },
+      { id: 'resalePct', label: '売却価格（購入価格に対する%）', min: 40, max: 130, step: 5, unit: '%' },
       { id: 'rate0', label: '変動金利（当初）', min: 0.5, max: 3, step: 0.05, unit: '%', pre: [{ t: '2026年12月の相場を入れる（変動1.2%・固定3.85%）', set: { rate0: 1.2, fixed: 3.85 } }] },
       { id: 'rateStep', label: '変動金利の年間上昇', min: 0, max: 0.5, step: 0.05, unit: '%' },
       { id: 'rateCap', label: '変動金利の上限', min: 1, max: 4, step: 0.1, unit: '%' },
@@ -40,7 +42,7 @@
     ] },
     { g: 'その他の費用', items: [
       { id: 'save', label: '積立投資（年）', min: 0, max: 200, step: 6, unit: '万円' },
-      { id: 'study', label: '資格の学習費（年）', min: 0, max: 40, step: 1, unit: '万円' },
+      { id: 'study', label: '資格の学習費（年・2〜6年目）', min: 0, max: 40, step: 1, unit: '万円' },
       { id: 'movePay', label: '引っ越し費用（仙台・関西）', min: 0, max: 150, step: 10, unit: '万円' },
       { id: 'senUtil', label: '仙台の暖房など光熱費の上乗せ（年）', min: 0, max: 15, step: 1, unit: '万円' },
       { id: 'ortho', label: '矯正費用（2027年）', min: 0, max: 200, step: 10, unit: '万円' },
@@ -154,66 +156,94 @@
     var lc = leaveCalc(p.wife);
     $('lv-out').innerHTML = '妻の年収' + fmtN(p.wife) + '万円（賞与' + lc.b + 'か月分）から、月給（賞与を除く）は約' + lc.mon.toFixed(1) + '万円。<br>出産手当金 約' + fmtN(lc.birth) + '万円 ＋ 育休給付 約' + fmtN(lc.ikuku) + '万円 ＝ <b>約' + fmtN(lc.total) + '万円</b>';
 
-    var idx = M.NAMES.map(function (_, i) { return i; });
-    idx.sort(function (a, b) { return cur[b].cum[hi] - cur[a].cum[hi]; });
-    var top = idx[0], bot = idx[idx.length - 1];
-
-    // 要約
-    $('hero-eyebrow').textContent = hyr + '年後の現金の増減（' + kidsTxt + '）';
-    $('hero-base').textContent = '「0」は、2027年のはじめの手元の現金と同じ水準です。マイナスは、' + hyr + '年間の収入から支出（積立投資を含む）を引いた結果、手元の現金が減ることを表します。';
-    $('hero-name').textContent = M.NAMES[top];
+    // ---- 基準: いまの暮らしを続けた場合 ----
+    var sumTo = function (a) { var t = 0; for (var k = 0; k <= hi; k++) t += a[k]; return t; };
+    var b0 = cur[0];
+    var incS = sumTo(b0.inc), costS = sumTo(b0.cost), houseS = sumTo(b0.house), netS = b0.cum[hi];
+    var wtxt = n === 0 ? '' : '・妻は' + (p.wifePath === 'part' ? '退職してパート' : '産休・育休のあと復帰');
+    $('base-desc').textContent = '埼玉の賃貸（月' + p.rentSai + '万円）に住み、東京の事業会社（年収' + fmtN(p.tokyo) + '万円）で働き続ける（' + kidsTxt + wtxt + '）';
+    $('hero-label').textContent = hyr + '年間（2027〜' + (M.YEAR0 + hi) + '年）で、手元の現金は';
     var hn = $('hero-num'); hn.innerHTML = '';
-    hn.appendChild(document.createTextNode(sgn(cur[top].cum[hi])));
+    hn.appendChild(document.createTextNode(sgn(netS)));
     var u = document.createElement('small'); u.textContent = '万円'; hn.appendChild(u);
-    $('hero-bot').innerHTML = '';
-    $('hero-bot').appendChild(document.createTextNode(M.NAMES[bot]));
-    var s1 = document.createElement('small'); s1.textContent = sgn(cur[bot].cum[hi]) + '万円'; $('hero-bot').appendChild(s1);
-    $('hero-gap').textContent = fmtN(cur[top].cum[hi] - cur[bot].cum[hi]) + '万円';
-    $('hero-loan').innerHTML = '';
-    $('hero-loan').appendChild(document.createTextNode('変動 約' + fmtN(res.loanInfo.varBal10) + '万円'));
-    var s2 = document.createElement('small'); s2.textContent = '固定 約' + fmtN(res.loanInfo.fixBal10) + '万円（物件の価値が保てれば、減った分が資産）'; $('hero-loan').appendChild(s2);
-
+    $('hero-sub').textContent = netS >= 0 ? 'いまより増える' : 'いまより減る';
+    var eqi = function (lab, v, cls) { return '<div class="eq-i ' + (cls || '') + '"><span>' + lab + '</span><b>' + v + '</b></div>'; };
+    $('eq').innerHTML = eqi('収入（手取り・児童手当・給付）', fmtN(incS)) + '<i>−</i>' + eqi('住居費（家賃・引っ越し）', fmtN(houseS)) + '<i>−</i>' +
+      eqi('生活費・養育費・車・積立投資など', fmtN(costS - houseS)) + '<i>＝</i>' + eqi('差し引き', sgn(netS), 'sum');
+    $('hero-base').textContent = 'これが「基準」です。0は2027年のはじめの手元の現金と同じ水準で、マイナスは収入より支出が多く、手元の現金が減ることを表します。下のカードの金額は、この基準との差です。';
     var save = p.save * hyr;
     $('hero-save').innerHTML = '';
-    $('hero-save').appendChild(document.createTextNode(sgn(cur[top].cum[hi] + save) + '万円'));
-    var s3 = document.createElement('small'); s3.textContent = '積立投資' + fmtN(save) + '万円を貯蓄に回した分を足した値'; $('hero-save').appendChild(s3);
+    $('hero-save').appendChild(document.createTextNode(sgn(netS + save) + '万円'));
+    var s3 = document.createElement('small'); s3.textContent = '支出に入っている積立投資' + fmtN(save) + '万円を貯蓄に回した分を足した値'; $('hero-save').appendChild(s3);
     $('hero-cash').innerHTML = '';
     if (p.cash0 > 0) {
-      $('hero-cash').appendChild(document.createTextNode(fmtN(p.cash0 + cur[top].cum[hi]) + '万円'));
+      $('hero-cash').appendChild(document.createTextNode(fmtN(p.cash0 + netS) + '万円'));
       var s4 = document.createElement('small'); s4.textContent = '今の現金' + fmtN(p.cash0) + '万円＋増減（積立投資は含まず）'; $('hero-cash').appendChild(s4);
     } else {
       $('hero-cash').appendChild(document.createTextNode('未入力'));
       var s5 = document.createElement('small'); s5.textContent = '左の「いまの手元の現金」を入れると表示します'; $('hero-cash').appendChild(s5);
     }
 
-    // ランキング
-    var maxAbs = 1;
-    idx.forEach(function (i) { maxAbs = Math.max(maxAbs, Math.abs(cur[i].cum[hi])); });
-    var rank = $('rank'); rank.innerHTML = '';
-    var axis = document.createElement('div'); axis.className = 'r axis';
-    axis.innerHTML = '<span></span><span></span><div class="ax"><span>← 減る</span><b>0＝今と同じ</b><span>増える →</span></div><span></span>';
-    rank.appendChild(axis);
-    idx.forEach(function (i, pos) {
-      var v = cur[i].cum[hi], d = v - bs[i].cum[hi], ov = other[i].cum[hi];
-      var w = Math.abs(v) / maxAbs * 48;
-      var row = document.createElement('div'); row.className = 'r';
-      var no = document.createElement('div'); no.className = 'no'; no.textContent = (pos + 1);
-      var n = document.createElement('div'); n.className = 'n';
-      var chip = document.createElement('span'); chip.className = 'chip'; chip.style.background = M.COLORS[i];
-      var nm = document.createElement('span'); nm.textContent = M.NAMES[i];
-      n.appendChild(chip); n.appendChild(nm);
-      var t = document.createElement('div'); t.className = 't';
-      var bar = document.createElement('div'); bar.className = 'bar'; bar.style.background = M.COLORS[i];
-      bar.style.width = w + '%'; bar.style.left = (v >= 0 ? 50 : 50 - w) + '%';
-      t.appendChild(bar);
-      var val = document.createElement('div'); val.className = 'v ' + (v >= 0 ? 'pos' : 'neg');
-      val.textContent = sgn(v) + '万円';
-      var sm = document.createElement('small');
-      sm.textContent = (Math.abs(d) >= 1 ? '初期値から ' + sgn(d) + '　' : '') + cmpLabel + sgn(ov);
-      val.appendChild(sm);
-      row.appendChild(no); row.appendChild(n); row.appendChild(t); row.appendChild(val);
-      rank.appendChild(row);
-    });
+    // ---- 別の道のカード ----
+    $('paths-yr').textContent = hyr + '年後';
+    var yen = function (v) { return fmtN(Math.abs(v)); };
+    var rentGap = function (r) { var d = p.rentSai - r; return d >= 0 ? '家賃が月' + d.toFixed(1).replace(/\.0$/, '') + '万円安い' : '家賃が月' + (-d).toFixed(1).replace(/\.0$/, '') + '万円高い'; };
+    var SELL = 0.04; // 売却費用（仲介手数料など）は売却額の4%と仮定
+    var sellPrice = p.price * p.resalePct / 100;
+    var eqVar = sellPrice * (1 - SELL) - res.loanInfo.varBals[hi], eqFix = sellPrice * (1 - SELL) - res.loanInfo.fixBals[hi];
+    var sellTxt = '売却額 約' + fmtN(sellPrice) + '万円（購入価格の' + p.resalePct + '%）';
+    var buyCost = p.price * 0.07 + 20;
+    var INFO = {
+      1: { tags: ['埼玉', '賃貸 月' + p.rentSai + '万円', '東京の事業会社＋資格投資'],
+           gain: ['年収の上乗せ（4〜6年目は半分、7年目以降は最大' + p.qual + '万円）'],
+           lose: ['資格の学習費 年' + p.study + '万円（2〜6年目）と、勉強する時間'] },
+      2: { tags: ['東京', '購入 ' + fmtN(p.price) + '万円（変動金利）', '東京の事業会社'], asset: eqVar,
+           gain: ['家賃の支払いがなくなる', hyr + '年後に売ると、ローンと売却費用を引いて約' + fmtN(eqVar) + '万円残る（' + sellTxt + '）'],
+           lose: ['頭金なしで諸費用約' + fmtN(buyCost) + '万円', '変動金利の上昇リスク（' + p.rate0 + '%から最大' + p.rateCap + '%）'] },
+      3: { tags: ['東京', '購入 ' + fmtN(p.price) + '万円（35年固定 ' + p.fixed + '%）', '東京の事業会社'], asset: eqFix,
+           gain: ['金利が固定で、返済額が読める', hyr + '年後に売ると、ローンと売却費用を引いて約' + fmtN(eqFix) + '万円残る（' + sellTxt + '）'],
+           lose: ['頭金なしで諸費用約' + fmtN(buyCost) + '万円', '金利が高めで、月々の返済が大きい'] },
+      4: { tags: ['仙台（名取周辺）', '賃貸 月' + p.rentSen + '万円', '仙台の事業会社 年収' + fmtN(p.sendai) + '万円'],
+           gain: [rentGap(p.rentSen)],
+           lose: ['年収が東京より' + fmtN(p.tokyo - p.sendai) + '万円低い', '引っ越し' + fmtN(p.movePay) + '万円、暖房など光熱費が年+' + p.senUtil + '万円'] },
+      5: { tags: ['仙台（名取周辺）', '賃貸 月' + p.rentSen + '万円', '税理士法人 ' + fmtN(p.taxStart) + '→' + fmtN(p.taxEnd) + '万円'],
+           gain: [rentGap(p.rentSen), '登録まで進むと年収が上がる想定（10年目に' + fmtN(p.taxEnd) + '万円）'],
+           lose: ['初年の年収が低い（' + fmtN(p.taxStart) + '万円）', '学習費 年' + p.study + '万円、引っ越し' + fmtN(p.movePay) + '万円'] },
+      6: { tags: ['関西（奈良・京都）', '賃貸 月' + p.rentKan + '万円', '税理士法人（仙台より年収4%増）'],
+           gain: [rentGap(p.rentKan), '登録まで進むと年収が上がる想定（10年目に約' + fmtN(p.taxEnd * 1.04) + '万円）'],
+           lose: ['初年の年収が低い（約' + fmtN(p.taxStart * 1.04) + '万円）', '学習費 年' + p.study + '万円、引っ越し' + fmtN(p.movePay) + '万円'] }
+    };
+    var maxD = 1;
+    for (var q = 1; q < M.NAMES.length; q++) maxD = Math.max(maxD, Math.abs(cur[q].cum[hi] - cur[0].cum[hi]));
+    var pc = $('pathcards'); pc.innerHTML = '';
+    var memos = {};
+    try { memos = JSON.parse(localStorage.getItem('hc-memos') || '{}'); } catch (e) {}
+    for (var ci = 1; ci < M.NAMES.length; ci++) (function (i) {
+      var inf = INFO[i], v = cur[i].cum[hi], d = v - cur[0].cum[hi];
+      var w = Math.abs(d) / maxD * 48;
+      var cls = Math.abs(d) < 1 ? '' : d > 0 ? 'pos' : 'neg';
+      var el = document.createElement('article'); el.className = 'pcard';
+      var h = '<h3><span class="chip" style="background:' + M.COLORS[i] + '"></span>' + M.NAMES[i] + '</h3>' +
+        '<ul class="tags">' + inf.tags.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>' +
+        '<p class="dl">いまのままより</p><p class="dv ' + cls + '">' + sgn(d) + '<small>万円</small></p>' +
+        '<p class="dw ' + cls + '">' + (Math.abs(d) < 1 ? 'ほぼ同じ' : d > 0 ? '多く残る' : '少なくなる') + '</p>' +
+        '<div class="dbar"><span class="mid"></span><span class="b" style="background:' + M.COLORS[i] + ';width:' + w + '%;left:' + (d >= 0 ? 50 : 50 - w) + '%"></span></div>' +
+        '<p class="abs">' + hyr + '年後の現金の増減 ' + sgn(v) + '万円</p>';
+      if (inf.asset) {
+        var d2 = d + inf.asset;
+        h += '<p class="abs">売って現金にすると、いまのままとの差は <b class="' + (d2 >= 0 ? 'pos' : 'neg') + '">' + sgn(d2) + '万円</b></p>';
+      }
+      h += '<div class="gl"><div><h4>得るもの</h4><ul>' + inf.gain.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul></div>' +
+        '<div><h4>手放すもの・負担</h4><ul>' + inf.lose.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul></div></div>' +
+        '<label class="memo-l" for="memo-' + i + '">メモ（お金以外：暮らし・仕事・子育て・気持ち）</label><textarea class="memo" id="memo-' + i + '" rows="3" placeholder="例：実家との距離、通勤、子どもの学校…"></textarea>';
+      el.innerHTML = h;
+      var ta = el.querySelector('textarea'); ta.value = memos[i] || '';
+      ta.addEventListener('input', function () {
+        var m = {}; try { m = JSON.parse(localStorage.getItem('hc-memos') || '{}'); } catch (e) {}
+        m[i] = ta.value; try { localStorage.setItem('hc-memos', JSON.stringify(m)); } catch (e) {}
+      });
+      pc.appendChild(el);
+    })(ci);
 
     // 推移グラフ
     var labels = []; for (var y = 0; y < M.H; y++) labels.push([String(M.YEAR0 + y), (y + 1) + '年目']);
@@ -340,11 +370,11 @@
         t[1] + 'は、年収を800万円上げても埼玉の賃貸と並びません。');
     });
     var s4 = solve(function (x) { return withMod({ price: x }, true); }, 500, p.price, 2, 0);
-    var eq = p.price - res0.loanInfo.varBals[hi];
+    var eq = p.price * p.resalePct / 100 * 0.96 - res0.loanInfo.varBals[hi];
     var diffEq = cur[2].cum[hi] + eq - cur[0].cum[hi];
     items.push('東京で買う（変動）は、' + (s4.s === 'x' ? '価格が約' + fmtN(s4.x) + '万円まで下がると現金の面でも賃貸と並びます。' :
       s4.s === 'above' ? '今の設定で現金の面でも賃貸と同じか上回っています。' : '価格を500万円まで下げても、現金の面では賃貸と並びません。') +
-      '元本返済ぶん（約' + fmtN(eq) + '万円）を資産に数えると、埼玉の賃貸との差は' + sgn(diffEq) + '万円です（物件の価値が変わらない場合）。');
+      '売って残るお金（約' + fmtN(eq) + '万円。売却額は購入価格の' + p.resalePct + '%、売却費用4%）を数えると、埼玉の賃貸との差は' + sgn(diffEq) + '万円です。');
     var s5 = solve(function (x) { return withMod({ rentSai: x }, true); }, p.rentSai, 50, 0, 4);
     items.push(s5.s === 'x' ? '埼玉の家賃が月' + s5.x.toFixed(1) + '万円（今は月' + p.rentSai + '万円）を超えると、仙台の事業会社の方が現金は残ります。' :
       s5.s === 'above' ? '埼玉の賃貸は、家賃が月50万円でも仙台の事業会社を上回ります。' :

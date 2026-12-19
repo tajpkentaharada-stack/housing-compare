@@ -159,3 +159,36 @@ tfoot td{white-space:normal;text-align:left;color:var(--sub);font-size:13px;bord
   .r .no{grid-area:no}.r .n{grid-area:n}.r .v{grid-area:v}.r .t{grid-area:t}
 }
 @media print{.top,.side{display:none}.page{display:block}.card{break-inside:avoid}}
+
+/* 基準カードと別の道のカード */
+.hero-title{font-size:20px;font-weight:700;line-height:1.6;margin-bottom:16px;color:#fff}
+.hero-sub{font-size:20px;font-weight:700;align-self:flex-end;padding-bottom:10px}
+.eq{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px 14px;margin:20px 0 4px;padding:16px 18px;background:#2a2c30;border-radius:12px}
+.eq i{align-self:center;font-style:normal;font-size:20px;color:#b9bdc4}
+.eq-i{display:flex;flex-direction:column;gap:2px;min-width:0}
+.eq-i span{font-size:12px;color:#b9bdc4}
+.eq-i b{font-size:22px}
+.eq-i.sum b{font-size:26px}
+.hero .base{margin:16px 0 0}
+.band{font-size:15px;color:var(--sub);font-weight:700;letter-spacing:.08em;margin:16px 0 -8px;padding-top:8px}
+.paths{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.pcard{border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.pcard h3{margin:0;font-size:17px;display:flex;align-items:center;gap:8px}
+.tags{list-style:none;padding:0;margin:4px 0 8px;display:flex;flex-wrap:wrap;gap:6px}
+.tags li{font-size:12px;background:var(--soft);border-radius:99px;padding:2px 10px;color:#33373d}
+.dl{font-size:13px;color:var(--sub);margin-top:4px}
+.dv{font-size:40px;font-weight:700;line-height:1.15}
+.dv small{font-size:16px;font-weight:500;margin-left:3px}
+.dw{font-size:14px;font-weight:700;margin-top:-2px}
+.dbar{position:relative;height:10px;background:var(--soft);border-radius:5px;margin:8px 0}
+.dbar .mid{position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:#999}
+.dbar .b{position:absolute;top:1px;bottom:1px;border-radius:4px}
+.abs{font-size:13px;color:var(--sub);line-height:1.6}
+.abs b{font-size:15px}
+.gl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px;font-size:13px}
+.gl h4{margin:0 0 4px;font-size:12px;color:var(--sub)}
+.gl ul{margin:0;padding-left:16px;display:grid;gap:4px;line-height:1.6}
+.memo-l{font-size:12px;color:var(--sub);margin-top:10px}
+.memo{width:100%;font:inherit;font-size:14px;border:1px solid var(--line);border-radius:8px;padding:8px;resize:vertical;line-height:1.6}
+.memo:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 2px #cfe0fb}
+@media (max-width:760px){.gl{grid-template-columns:1fr}.hero-title{font-size:17px}}

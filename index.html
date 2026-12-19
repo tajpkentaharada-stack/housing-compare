@@ -16,10 +16,10 @@
       <h1>住む場所の収支比較</h1>
     </div>
     <nav class="nav" aria-label="ページ内移動">
-      <a href="#result" class="on">結果</a>
-      <a href="#trend">推移</a>
-      <a href="#annual">年ごとの収支</a>
-      <a href="#levers">結果が変わる条件</a>
+      <a href="#result" class="on">今のまま</a>
+      <a href="#paths">別の道</a>
+      <a href="#levers">判断の分かれ目</a>
+      <a href="#wife">くわしいデータ</a>
       <a href="#notes">前提</a>
     </nav>
     <div class="top-ctl">
@@ -59,35 +59,48 @@
 
   <main class="main">
     <section class="intro">
-      <p class="lead">埼玉に残る、東京で買う、仙台や関西に移る。7つの選び方を、10年間の「年ごとの現金収支」と「その累計」で比べます。</p>
+      <p class="lead">夫婦でこれからの暮らしを決めるための試算です。「いまの暮らしを続けた場合」を基準にして、別の道を選ぶと10年間のお金がどう変わるかを比べます。順位は付けません。お金以外のことは、各カードのメモ欄に書き込めます。</p>
     </section>
 
     <section class="card hero" id="result" aria-live="polite">
-      <p class="eyebrow" id="hero-eyebrow"></p>
-      <p class="base" id="hero-base"></p>
+      <p class="eyebrow">基準：いまの暮らしを続けた場合</p>
+      <h2 class="hero-title" id="base-desc"></h2>
       <div class="hero-main">
         <div>
-          <p class="hero-label">いちばん現金が残る選び方</p>
-          <p class="hero-name" id="hero-name"></p>
+          <p class="hero-label" id="hero-label"></p>
+          <p class="hero-num" id="hero-num"></p>
         </div>
-        <p class="hero-num" id="hero-num"></p>
+        <p class="hero-sub" id="hero-sub"></p>
       </div>
+      <div class="eq" id="eq"></div>
+      <p class="base" id="hero-base"></p>
       <dl class="hero-facts">
-        <div><dt>いちばん少ない選び方</dt><dd id="hero-bot"></dd></div>
-        <div><dt>1位と最下位の差</dt><dd id="hero-gap"></dd></div>
-        <div><dt>購入時の10年後ローン残高</dt><dd id="hero-loan"></dd></div>
         <div><dt>積立投資も貯蓄に数えると</dt><dd id="hero-save"></dd></div>
         <div><dt>手元の現金の見込み</dt><dd id="hero-cash"></dd></div>
       </dl>
     </section>
 
-    <section class="card" id="ranking">
+    <section class="card" id="paths">
       <div class="card-h">
-        <h2>どこに住むと、いくら残るか</h2>
-        <p class="hint">中央の線が「0（今と同じ）」です。右へ伸びるほど現金が増え、左へ伸びるほど減ります。小さな数字は「初期値からの変化」と「比較用の子どもの人数の場合」です。</p>
+        <h2>もし別の道を選ぶと</h2>
+        <p class="hint">「いまのまま」と比べて、<span id="paths-yr">10年後</span>の現金がどれだけ変わるか。大きな数字が基準との差です。メモはこのブラウザに保存されます。</p>
       </div>
-      <div class="rank" id="rank"></div>
+      <div class="paths" id="pathcards"></div>
     </section>
+
+    <section class="card" id="levers">
+      <div class="card-h">
+        <h2>判断の分かれ目</h2>
+        <p class="hint" id="lev-hint"></p>
+      </div>
+      <h3>この条件なら、今のままと並ぶ・入れ替わる</h3>
+      <ul class="be" id="be"></ul>
+      <h3>どの条件が、どの道にどれだけ効くか</h3>
+      <p class="hint" id="sens-hint"></p>
+      <div class="scroll"><table id="sens"></table></div>
+    </section>
+
+    <h2 class="band">くわしいデータ</h2>
 
     <section class="card" id="wife">
       <div class="card-h">
@@ -113,31 +126,20 @@
       <div class="scroll"><table id="tbl"></table></div>
     </section>
 
-    <section class="card" id="levers">
-      <div class="card-h">
-        <h2>結果が変わる条件</h2>
-        <p class="hint" id="lev-hint"></p>
-      </div>
-      <h3>この条件なら順位が入れ替わる</h3>
-      <ul class="be" id="be"></ul>
-      <h3>どの条件が、どの選び方にどれだけ効くか</h3>
-      <p class="hint" id="sens-hint"></p>
-      <div class="scroll"><table id="sens"></table></div>
-    </section>
-
     <section class="card notes" id="notes">
       <div class="card-h"><h2>この試算の前提</h2></div>
       <h3>お金の数え方</h3>
       <ul>
         <li>収支は、手取り収入に児童手当を足し、生活費・養育費・住居費・車のローンと積立投資を引いた現金の増減です。積立投資の年66万円は支出として引いてあるので、実際の貯蓄は表の数字にこれが足されます。運用益は含めていません。</li>
         <li>家計の項目と金額（食費、光熱費、養育費は1人あたり年100万円、車のローンなど）は、お二人のキャッシュフロー表の数字を使っています。手取りは社会保険と税の概算です。</li>
-        <li>購入のケースは頭金なし、諸費用は価格の7％と引っ越し20万円、35年ローンです。住宅ローン控除は年21万円で固定しています。10年後の物件の価値は含めていません。</li>
+        <li>購入のケースは頭金なしで、諸費用は価格の7％と引っ越し20万円です。ローンは35年が初期値で、設定で変えられます。返済額に、管理費・修繕積立（年約32万円、6年目以降は1.4倍）と固定資産税など（年15万円）を足し、住宅ローン控除（年21万円）を引いています。現金の増減には売却は含めず、「売って現金にしたら」は別に表示します。売却額は購入価格に対する%で設定し、売却費用は売却額の4％と仮定しています。</li>
       </ul>
       <h3>置いた仮定（ここを変えて話し合う）</h3>
       <ul>
         <li>子どもあり: 第1子2028年、第2子2030年（出産は年の7月と仮定）。妻の働き方は2通りから選べます。「復帰する」は、産休（出産手当金）→育休（育児休業給付金）→時短勤務（子が一定の年齢まで、給与は設定した割合）→フルタイム、と進む想定です。「退職してパート」は従来の想定で、出生年だけ給付、そのあとは収入0、復帰の年から年100万円のパートです。出生後休業支援給付金と育児時短就業給付金は含めていません。</li>
         <li>家賃は2LDKで置いています。仙台は名取駅周辺で、掲載サイトの平均が月6.5〜7.9万円、実際の物件例（50〜71平米）が7.7〜9.7万円。駐車場代を足して月8.8万円です。関西は奈良市で月7.5〜9.3万円（実例は50〜64平米で6.5〜9万円）、京都市伏見区で7.9万円なので、駐車場込みで月9万円にしました。埼玉は今の月13.5万円で、浦和美園駅の相場は2LDKが12.2万円、3LDKが14.6万円です。3LDKに変えるときは、左の「3LDKの相場を入れる」を押してください。</li>
         <li>東京の購入は広さがそろっていません。5000万円は、23区の中古マンションの平均（約8,800万円）の6割ほどで、同じ広さの2LDKは買いにくい金額です。平均的な価格帯なら、30平米前後の計算になります。さいたま市の平均は約3,700万円です。</li>
+        <li>資格投資: 資格の取得を見込んで、学習費を年15万円（2〜6年目。税理士法人の道は2〜7年目）かけ、その成果で年収が上乗せされる想定です。上乗せは、1〜3年目は0、4〜6年目は最大額の半分、7年目以降は最大額（初期値60万円）。どの資格かは設定していません。</li>
         <li>年収は、東京600万円、仙台の事業会社500万円（エージェントの上限）。税理士法人路線は初年450万円から、10年目700万円まで科目合格や登録に合わせて上がる想定です。科目合格者の平均年収は、1科目514万円、2科目543万円、登録後764万円という調査があります。</li>
         <li>変動金利は1.2％から毎年0.2％ずつ上がって2.5％で止まる想定。2026年12月のフラット35は3.85％、変動の最低水準は1.2％前後です。</li>
         <li>妻の仕事は、移住しても今の収入が続く前提です。ここは大きく効くので、実情に合わせて変えてください。</li>

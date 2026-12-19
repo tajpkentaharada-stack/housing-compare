@@ -7,7 +7,7 @@
     nKids: 2, b1: 2028, b2: 2030, b3: 2032,
     tokyo: 600, sendai: 500, taxStart: 450, taxEnd: 700, qual: 60,
     rentSai: 13.5, rentSen: 8.8, rentKan: 9,
-    price: 5000, rate0: 1.2, rateStep: 0.2, rateCap: 2.5, fixed: 3.85,
+    price: 5000, loanYears: 35, resalePct: 100, rate0: 1.2, rateStep: 0.2, rateCap: 2.5, fixed: 3.85,
     wife: 430, wifeLeave: 160, wifeKid: 0, wifePart: 100, partFrom: 2033,
     wifePath: 'return', lvMonths: 12, shortAge: 3, shortRatio: 75, bonusM: 0,
     save: 66, study: 15, ortho: 100, movePay: 50, senUtil: 3, tokyoGrow: 1, senGrow: 1
@@ -120,13 +120,13 @@
       }
       function sim(kenta, housing, opt) {
         opt = opt || {};
-        var res = [];
+        var res = []; res.inc = []; res.cost = []; res.house = [];
         for (var i = 0; i < H; i++) {
           var inc = net(kenta[i]) + wifeNet(i) + allowance(i);
           var cost = common(i, opt.sendai) + housing(i);
           if (opt.study) cost += opt.study[i];
           if (i === 0) cost += (opt.move || 0);
-          res.push(inc - cost);
+          res.push(inc - cost); res.inc.push(inc); res.cost.push(cost); res.house.push(housing(i) + (i === 0 ? (opt.move || 0) : 0));
         }
         return res;
       }
@@ -144,9 +144,9 @@
       var stuB = [], stuT = [];
       for (var j = 0; j < H; j++) { stuB.push(j >= 1 && j <= 5 ? p.study : 0); stuT.push(j >= 1 && j <= 6 ? p.study : 0); }
       var rv = [], i2;
-      for (i2 = 0; i2 < 35; i2++) rv.push(Math.min(p.rateCap, p.rate0 + p.rateStep * Math.max(0, i2 - 1)));
-      var sv = loan(p.price, rv, 35);
-      var sf = loan(p.price, new Array(35).fill(p.fixed), 35);
+      for (i2 = 0; i2 < p.loanYears; i2++) rv.push(Math.min(p.rateCap, p.rate0 + p.rateStep * Math.max(0, i2 - 1)));
+      var sv = loan(p.price, rv, p.loanYears);
+      var sf = loan(p.price, new Array(p.loanYears).fill(p.fixed), p.loanYears);
       var buy = function (s) { return function (i) { return s[i][0] + 31.73 * (i < 5 ? 1 : 1.4) + 15 - 21; }; };
       var buyMove = p.price * 0.07 + 20;
       var list = [
@@ -161,15 +161,15 @@
       return list.map(function (a) {
         var c = [], s = 0;
         for (var i = 0; i < H; i++) { s += a[i]; c.push(s); }
-        return { annual: a, cum: c, wife: wifeRows };
+        return { annual: a, cum: c, wife: wifeRows, inc: a.inc, cost: a.cost, house: a.house };
       });
     }
 
     var sv0 = (function () {
-      var rv = []; for (var i = 0; i < 35; i++) rv.push(Math.min(p.rateCap, p.rate0 + p.rateStep * Math.max(0, i - 1)));
-      return loan(p.price, rv, 35);
+      var rv = []; for (var i = 0; i < p.loanYears; i++) rv.push(Math.min(p.rateCap, p.rate0 + p.rateStep * Math.max(0, i - 1)));
+      return loan(p.price, rv, p.loanYears);
     })();
-    var sf0 = loan(p.price, new Array(35).fill(p.fixed), 35);
+    var sf0 = loan(p.price, new Array(p.loanYears).fill(p.fixed), p.loanYears);
     var byN = [null, null, null, null];
     ((opt && opt.full) ? [0, 1, 2, 3] : [N]).forEach(function (m) { byN[m] = run(m); });
     return {
